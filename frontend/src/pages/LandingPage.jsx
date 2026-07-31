@@ -1,71 +1,114 @@
-import { Link } from 'react-router-dom';
-import { ShieldCheck, FileSearch, Zap } from 'lucide-react';
+import React from "react";
+import { Link } from "react-router-dom";
+import { BrainCircuit, ShieldAlert, Award, FileCheck2, BarChart3, Fingerprint } from "lucide-react";
+import { Button } from "../components/common/Button";
+import { useAuth } from "../hooks/useAuth";
 
-function LandingPage() {
-    return (
-        <div className="min-h-screen bg-white">
-            {/* Nav */}
-            <nav className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-                <div className="text-2xl font-bold text-indigo-600 flex items-center gap-2">
-                    <ShieldCheck size={32} /> AI Score Detector
-                </div>
-                <div className="flex gap-4">
-                    <Link to="/login" className="text-gray-600 hover:text-indigo-600 font-medium px-4 py-2">Log In</Link>
-                    <Link to="/register" className="bg-indigo-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-indigo-700 transition">Get Started</Link>
-                </div>
-            </nav>
+export default function LandingPage() {
+  const { user } = useAuth();
 
-            {/* Hero */}
-            <main className="max-w-7xl mx-auto px-6 py-20 text-center">
-                <h1 className="text-5xl md:text-7xl font-extrabold text-gray-900 tracking-tight mb-8">
-                    Detect AI-Generated <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
-                        Assignments Instantly
-                    </span>
-                </h1>
-                <p className="text-xl text-gray-500 max-w-2xl mx-auto mb-10">
-                    A smart heuristic engine to analyze PDF and image submissions. Get detailed insights, probability scores, and sentence-level highlights.
-                </p>
-                <div className="flex justify-center gap-4 mb-20">
-                    <Link to="/register" className="bg-indigo-600 text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition transform hover:-translate-y-1">
-                        Try Demo Now
-                    </Link>
-                </div>
-
-                {/* Features */}
-                <div className="grid md:grid-cols-3 gap-8 text-left">
-                    <div className="p-6 bg-gray-50 rounded-2xl border border-gray-100">
-                        <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mb-6">
-                            <FileSearch size={24} />
-                        </div>
-                        <h3 className="text-xl font-bold text-gray-900 mb-2">Deep Text Analysis</h3>
-                        <p className="text-gray-500">Extracts text from PDFs and images using advanced OCR, and analyzes sentence patterns.</p>
-                    </div>
-                    <div className="p-6 bg-gray-50 rounded-2xl border border-gray-100">
-                        <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mb-6">
-                            <ShieldCheck size={24} />
-                        </div>
-                        <h3 className="text-xl font-bold text-gray-900 mb-2">Heuristic Engine</h3>
-                        <p className="text-gray-500">Evaluates burstiness, vocabulary diversity, and prompt leakage to calculate AI probability.</p>
-                    </div>
-                    <div className="p-6 bg-gray-50 rounded-2xl border border-gray-100">
-                        <div className="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center mb-6">
-                            <Zap size={24} />
-                        </div>
-                        <h3 className="text-xl font-bold text-gray-900 mb-2">Instant Reports</h3>
-                        <p className="text-gray-500">Generate and download comprehensive PDF reports with highlighted suspicious sentences.</p>
-                    </div>
-                </div>
-
-                <div className="mt-20 p-8 bg-amber-50 rounded-2xl border border-amber-200 max-w-3xl mx-auto">
-                    <h4 className="font-bold text-amber-800 mb-2">Disclaimer</h4>
-                    <p className="text-amber-700 text-sm">
-                        This MVP uses a heuristic AI scoring engine, not a trained transformer model. It provides probability-based writing pattern analysis and should not be treated as absolute proof. Human review is always recommended.
-                    </p>
-                </div>
-            </main>
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-indigo-500 selection:text-white">
+      {/* Top Navigation */}
+      <header className="max-w-7xl mx-auto w-full px-6 py-6 flex items-center justify-between border-b border-slate-900">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-tr from-indigo-600 to-cyan-500 rounded-xl text-white">
+            <BrainCircuit size={20} />
+          </div>
+          <span className="font-extrabold text-lg tracking-tight">ScriptSense</span>
         </div>
-    );
+        
+        <div>
+          {user ? (
+            <Link to={user.role === "teacher" ? "/teacher" : user.role === "admin" ? "/admin" : "/dashboard"}>
+              <Button size="sm">Go to Dashboard</Button>
+            </Link>
+          ) : (
+            <Link to="/login">
+              <Button size="sm" variant="outline">Sign In</Button>
+            </Link>
+          )}
+        </div>
+      </header>
+      
+      {/* Hero Section */}
+      <main className="flex-grow max-w-7xl mx-auto w-full px-6 py-20 flex flex-col items-center justify-center text-center">
+        <div className="max-w-3xl">
+          <span className="px-3 py-1 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-full text-xs font-bold uppercase tracking-wider mb-6 inline-block">
+            Next-Gen Academic Writing Integrity
+          </span>
+          <h2 className="text-4xl md:text-6xl font-extrabold text-slate-100 tracking-tight leading-tight mb-6">
+            Linguistic intelligence beyond basic AI detection.
+          </h2>
+          <p className="text-slate-400 text-sm md:text-lg leading-relaxed mb-10 max-w-2xl mx-auto">
+            Analyze writing authenticity, evaluate structural consistency, scan document OCR, and compare style deviation footprints against student writing profiles.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            {user ? (
+              <Link to={user.role === "teacher" ? "/teacher" : user.role === "admin" ? "/admin" : "/dashboard"}>
+                <Button size="lg" className="w-48">Go to Dashboard</Button>
+              </Link>
+            ) : (
+              <>
+                <Link to="/register">
+                  <Button size="lg" className="w-48">Get Started</Button>
+                </Link>
+                <Link to="/login">
+                  <Button size="lg" variant="secondary" className="w-48">Sign In</Button>
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+        
+        {/* Core Features Cards */}
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-24 w-full">
+          {/* Card 1 */}
+          <div className="bg-slate-900/40 border border-slate-900 p-8 rounded-2xl text-left hover:border-slate-800 transition-all">
+            <div className="p-3 bg-red-500/10 text-red-400 rounded-xl w-fit mb-6">
+              <ShieldAlert size={24} />
+            </div>
+            <h3 className="text-lg font-bold text-slate-150 mb-3">
+              Multi-Classifier Engine
+            </h3>
+            <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
+              Calculates probability scores by blending fine-tuned RoBERTa Transformer weights, GPT-2 perplexity analysis, and statistical heuristics.
+            </p>
+          </div>
+          
+          {/* Card 2 */}
+          <div className="bg-slate-900/40 border border-slate-900 p-8 rounded-2xl text-left hover:border-slate-800 transition-all">
+            <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl w-fit mb-6">
+              <Fingerprint size={24} />
+            </div>
+            <h3 className="text-lg font-bold text-slate-150 mb-3">
+              Linguistic Style Fingerprints
+            </h3>
+            <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
+              Creates TF-IDF style centroids of student writing. Highlights semantic, sentence length, and vocabulary deviation to flag style anomalies.
+            </p>
+          </div>
+          
+          {/* Card 3 */}
+          <div className="bg-slate-900/40 border border-slate-900 p-8 rounded-2xl text-left hover:border-slate-800 transition-all">
+            <div className="p-3 bg-cyan-500/10 text-cyan-400 rounded-xl w-fit mb-6">
+              <BarChart3 size={24} />
+            </div>
+            <h3 className="text-lg font-bold text-slate-150 mb-3">
+              Dashboard & PDF Reports
+            </h3>
+            <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
+              Generates instant PDF/DOCX explainable audit trails. Provides dedicated visual analytics for teachers to monitor student style evolution.
+            </p>
+          </div>
+        </section>
+      </main>
+      
+      {/* Footer */}
+      <footer className="border-t border-slate-900 py-8 text-center text-xs text-slate-650 mt-auto">
+        <p>© {new Date().getFullYear()} ScriptSense platform. All analysis is probability-based.</p>
+      </footer>
+    </div>
+  );
 }
-
-export default LandingPage;

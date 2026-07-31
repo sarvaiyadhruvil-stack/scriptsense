@@ -1,111 +1,101 @@
-import { useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useDropzone } from 'react-dropzone';
-import api from '../api/axios';
-import { UploadCloud, File, X, AlertCircle } from 'lucide-react';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useUpload } from "../hooks/useUpload";
+import { Card } from "../components/common/Card";
+import { Button } from "../components/common/Button";
+import { DropZone } from "../components/upload/DropZone";
+import { ProgressStepper } from "../components/upload/ProgressStepper";
+import { Play, ArrowLeft, RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function UploadPage() {
-    const [file, setFile] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [status, setStatus] = useState('');
-    const [error, setError] = useState('');
-    const navigate = useNavigate();
+  const [file, setFile] = useState(null);
+  const { uploadFile, isUploading, progress, error, setError } = useUpload();
+  const navigate = useNavigate();
 
-    const onDrop = useCallback(acceptedFiles => {
-        setError('');
-        if (acceptedFiles?.length > 0) {
-            setFile(acceptedFiles[0]);
-        }
-    }, []);
+  const handleStartAnalysis = async () => {
+    if (!file) return;
+    setError(null);
+    try {
+      const data = await uploadFile(file);
+      if (data && data.submission_id) {
+        navigate(`/dashboard/result/${data.submission_id}`, { state: data });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({
-        onDrop,
-        accept: {
-            'application/pdf': ['.pdf'],
-            'image/png': ['.png'],
-            'image/jpeg': ['.jpg', '.jpeg']
-        },
-        maxSize: 10 * 1024 * 1024, // 10MB
-        multiple: false,
-        onDropRejected: (fileRejections) => {
-            setError(fileRejections[0]?.errors[0]?.message || 'Invalid file type or size.');
-        }
-    });
+  const handleClear = () => {
+    setFile(null);
+    setError(null);
+  };
 
-    const handleUpload = async () => {
-        if (!file) return;
-
-        const formData = new FormData();
-        formData.append('file', file);
-
-        setLoading(true);
-        setStatus('Uploading and analyzing...');
-        setError('');
-
-        try {
-            const res = await api.post('/api/uploads/analyze', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            navigate(`/dashboard/result/${res.data.submission_id}`);
-        } catch (err) {
-            setError(err.response?.data?.detail || 'An error occurred during analysis.');
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="max-w-3xl mx-auto space-y-6">
-            <h1 className="text-2xl font-bold text-gray-900">Upload Document</h1>
-            <p className="text-gray-500">Upload a PDF or Image for AI writing detection.</p>
-
-            {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl flex items-start gap-3">
-                    <AlertCircle className="mt-0.5" size={20} />
-                    <span>{error}</span>
-                </div>
-            )}
-
-            {!file ? (
-                <div 
-                    {...getRootProps()} 
-                    className={`border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-colors ${
-                        isDragActive ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 hover:border-indigo-400 bg-white'
-                    }`}
-                >
-                    <input {...getInputProps()} />
-                    <UploadCloud size={48} className="mx-auto text-indigo-400 mb-4" />
-                    <p className="text-lg font-medium text-gray-700">Drag & drop a file here, or click to select</p>
-                    <p className="text-sm text-gray-500 mt-2">Supports PDF, PNG, JPG up to 10MB.</p>
-                </div>
-            ) : (
-                <div className="bg-white border border-gray-200 rounded-2xl p-6 flex items-center justify-between shadow-sm">
-                    <div className="flex items-center gap-4">
-                        <div className="bg-indigo-100 p-3 rounded-xl text-indigo-600">
-                            <File size={24} />
-                        </div>
-                        <div>
-                            <p className="font-medium text-gray-900">{file.name}</p>
-                            <p className="text-sm text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                        </div>
-                    </div>
-                    {!loading && (
-                        <button onClick={() => setFile(null)} className="text-gray-400 hover:text-red-500">
-                            <X size={20} />
-                        </button>
-                    )}
-                </div>
-            )}
-
-            <div className="flex justify-end">
-                <button
-                    onClick={handleUpload}
-                    disabled={!file || loading}
-                    className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-medium hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                    {loading && <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-                    {loading ? status : 'Analyze File'}
-                </button>
-            </div>
+  return (
+    <div className="space-y-6 max-w-4xl mx-auto">
+      {/* Title */}
+      <div className="flex items-center gap-3">
+        <Link to="/dashboard">
+          <button className="p-2 bg-slate-900 border border-slate-805 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-200 cursor-pointer">
+            <ArrowLeft size={16} />
+          </button>
+        </Link>
+        <div>
+          <h2 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight">
+            Analyze Document
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">
+            Submit files to execute full multi-tier writing style analyses.
+          </p>
         </div>
-    );
+      </div>
+
+      {error && (
+        <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-xs flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={handleClear} className="text-red-400 font-bold hover:underline cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {isUploading ? (
+        <Card title="AI Analysis In Progress..." subtitle="Linguistic classifiers are analyzing word structures and styles. Please keep this browser window open.">
+          <div className="py-10 space-y-10">
+            {/* Animated bar progress */}
+            <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden max-w-md mx-auto">
+              <div
+                className="bg-indigo-600 h-2 rounded-full transition-all duration-300 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            {/* Step messages */}
+            <ProgressStepper progress={progress} />
+          </div>
+        </Card>
+      ) : (
+        <Card title="Upload Submissions" subtitle="PDF, PNG, JPG, and JPEG file types are supported. Maximum file size allowed is 10MB.">
+          <div className="space-y-6">
+            <DropZone selectedFile={file} onFileSelect={setFile} />
+
+            {file && (
+              <div className="flex gap-4 justify-end">
+                <Button variant="secondary" onClick={handleClear}>
+                  Clear File
+                </Button>
+                <Button
+                  onClick={handleStartAnalysis}
+                  className="flex items-center gap-2"
+                >
+                  <Play size={14} />
+                  <span>Execute Analysis</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
 }
+export { UploadPage };
