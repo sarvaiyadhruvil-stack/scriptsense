@@ -1,0 +1,35 @@
+@base = http://localhost:8000
+@teacherToken = paste_teacher_token_here
+@studentToken = paste_student_token_here
+
+### Health
+GET {{base}}/api/health
+
+### Teacher login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "teacher@scriptsense.dev",
+  "password": "Teacher@123"
+}
+
+### Student login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@scriptsense.dev",
+  "password": "Student@123"
+}
+
+### Teacher dashboard
+GET {{base}}/api/dashboard
+Authorization: Bearer {{teacherToken}}
+
+### List student courses
+GET {{base}}/api/courses
+Authorization: Bearer {{studentToken}}
+
+### Model status
+GET {{base}}/api/system/model-status

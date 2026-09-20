@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.db
+.env
+backend/uploads/
+backend/model_artifacts/*.joblib
+backend/model_artifacts/*.json
+!backend/model_artifacts/.gitkeep
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

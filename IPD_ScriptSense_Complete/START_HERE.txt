@@ -1,0 +1,31 @@
+SCRIPTSENSE / IPD - START HERE
+================================
+
+WINDOWS QUICK START
+
+1. Install Python 3.11+ and Node.js 20+.
+2. Extract this ZIP.
+3. Open PowerShell inside the extracted IPD_ScriptSense_Complete folder.
+4. Run:
+
+   Set-ExecutionPolicy -Scope Process Bypass
+   .\scripts\setup_windows.ps1
+   .\scripts\start_windows.ps1
+
+5. Open http://localhost:5173
+
+DEMO LOGINS
+
+Teacher: teacher@scriptsense.dev / Teacher@123
+Student: student@scriptsense.dev / Student@123
+
+API documentation: http://localhost:8000/docs
+
+MODEL NOTE
+
+The project starts in clearly labeled demo mode so the full workflow runs without fake model weights.
+To activate trained mode, follow the Training section in README.md and create:
+
+backend\model_artifacts\ai_detector.joblib
+
+Do not present demo-mode scores as real accuracy results.

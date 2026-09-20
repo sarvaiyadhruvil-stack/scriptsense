@@ -1,0 +1,3 @@
+text,label,source,generator,genre,group_id,editing_level
+"Paste a verified human academic passage of at least 80 words here.",0,consented_student,human,essay,prompt_001,none
+"Paste an AI-generated response to the same prompt here.",1,generated,chatgpt,essay,prompt_001,raw

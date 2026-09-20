@@ -1,0 +1,45 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: scriptsense
+      POSTGRES_USER: scriptsense
+      POSTGRES_PASSWORD: scriptsense_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scriptsense -d scriptsense"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      ENVIRONMENT: docker
+      DATABASE_URL: postgresql+psycopg://scriptsense:scriptsense_dev@database:5432/scriptsense
+      JWT_SECRET: change-this-before-production
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+      UPLOAD_DIR: /app/uploads
+      MODEL_PATH: /app/model_artifacts/ai_detector.joblib
+      SEED_DEMO: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - uploads:/app/uploads
+      - model_artifacts:/app/model_artifacts
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  uploads:
+  model_artifacts:
