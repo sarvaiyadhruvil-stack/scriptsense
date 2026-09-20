@@ -1,0 +1,131 @@
+# ScriptSense — AI Writing Intelligence Platform
+
+ScriptSense is an advanced AI Writing Intelligence Platform designed to analyze text submissions, detect AI-generated content using hybrid architecture, and provide deep explainability on *why* text might be AI-generated or human-written.
+
+![ScriptSense Dashboard Placeholder](placeholder_dashboard.png)
+*(Screenshot Placeholder: Add UI screenshot here)*
+
+## Features
+
+- **Hybrid Detection Engine**: Combines Transformer classifiers, GPT-2 perplexity analysis, and statistical heuristics.
+- **Explainable AI (XAI)**: Generates human-readable reasons explaining why a specific score was assigned.
+- **Mixed Human + AI Detection**: Scores individual paragraphs independently, recognizing that documents can be a mix of human writing and AI editing.
+- **Paragraph Heatmap & Sentence Highlighter**: Visually displays risk levels across the document.
+- **Personal Writing Fingerprint**: Tracks a user's writing evolution and flags sudden stylistic deviations.
+- **Smart Teacher Insights**: Dashboards for educators to spot trends, high-risk students, and class-wide averages.
+- **Emotion Density & Over-Polish Detection**: Analyzes semantic features to catch highly polished but emotionless AI text.
+- **Citation Hallucination Risk Checker**: Validates structural formatting of citations.
+
+## Tech Stack & Architecture
+
+- **Frontend**: React, Vite, Tailwind CSS
+- **Backend**: FastAPI, Python 3.10+
+- **Database**: MongoDB (Motor Asyncio)
+
+### Model Explanations
+ScriptSense uses a multi-tiered approach:
+1. **RoBERTa Classifier (Hello-SimpleAI/chatgpt-detector-roberta)**: A fine-tuned transformer model specifically designed to classify text as ChatGPT-generated or Human-written.
+2. **GPT-2 Perplexity Scoring**: AI models generate highly predictable text (low perplexity). Human text has natural variation and higher perplexity. GPT-2 evaluates how "predictable" the token sequences are.
+3. **Statistical Heuristics**: Analyzes burstiness (sentence variance), vocabulary diversity, structural cues (list-heavy), and specific prompt leakage markers (e.g., "As an AI language model").
+
+## Installation
+
+### Backend Setup
+1. Navigate to the backend directory:
+   ```bash
+   cd backend
+   ```
+2. Create and activate a virtual environment:
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   ```
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Copy the environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+   *Note: Ensure MongoDB is running locally on port 27017 or update your MONGO_URI.*
+5. Run the server:
+   ```bash
+   uvicorn app.main:app --reload
+   ```
+
+*Note: The HuggingFace Transformer models and NLTK data will be automatically downloaded on the first run.*
+
+### Frontend Setup
+1. Navigate to the frontend directory:
+   ```bash
+   cd frontend
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Copy environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+4. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+## Environment Variables
+
+### Backend `.env`
+```env
+MONGO_URI=mongodb://localhost:27017/scriptsense
+JWT_SECRET=replace_this_with_a_long_random_string
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+MAX_FILE_SIZE_MB=10
+UPLOAD_DIR=uploads
+REPORT_DIR=reports
+TRANSFORMER_MODEL=Hello-SimpleAI/chatgpt-detector-roberta
+PERPLEXITY_MODEL=gpt2
+CORS_ORIGIN=http://localhost:5173
+ENVIRONMENT=development
+```
+
+### Frontend `.env`
+```env
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+## Security Notice
+- **JWT Storage**: Tokens are currently stored in `localStorage` for simplicity in development. In production, consider migrating to HTTP-only cookies to prevent XSS attacks.
+- **Passwords**: Hashed using `bcrypt` (12 rounds).
+
+## API Overview
+- `POST /api/auth/login`: Authenticate and receive JWT.
+- `POST /api/uploads/analyze`: Upload a document (PDF, TXT, DOCX, JPG/PNG for OCR) and run the full detection pipeline.
+- `GET /api/teacher/dashboard`: Retrieve analytics for the teacher view.
+- `GET /api/reports/{submission_id}/pdf`: Generate and download a comprehensive PDF report.
+
+## Seed Script
+To populate the database with mock users and sample submissions:
+```bash
+cd backend
+python -m app.seed
+```
+This creates three accounts (password for all is `Role@123`):
+- `admin@scriptsense.dev`
+- `teacher@scriptsense.dev`
+- `student@scriptsense.dev`
+
+## Limitations
+- OCR extraction depends on image clarity; extremely poor quality scans may yield false AI positives.
+- Language support is optimized for standard English. Indian English dialects are supported with reduced heuristic penalties, but accuracy may vary.
+
+## Academic Disclaimer
+This report provides probability-based writing pattern analysis using transformer models and statistical heuristics. Results are **NOT absolute proof** of AI-generated content. Model accuracy varies with text length, language, and domain. Human review is strongly recommended before any academic or professional decisions.
+
+## Future Scope
+- **Celery & Redis**: Offload model inference to background workers for scalable processing.
+- **CrossRef Citation API**: Verify hallucinated citations against live academic databases.
+- **LMS Integration**: LTI compliance for Canvas/Blackboard integration.
+- **Retraining Interface**: Allow institutions to fine-tune models on local, verified student writing datasets.
