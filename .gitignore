@@ -1,0 +1,32 @@
+# Secrets
+.env
+**/.env
+!**/.env.example
+
+# Python / Node
+__pycache__/
+*.pyc
+.venv/
+venv/
+**/.venv/
+node_modules/
+.pytest_cache/
+dist/
+
+# User data, runtime state (never commit student documents)
+backend/uploads/
+backend/reports/
+backend/*.db
+backend/mock_db.json
+
+# Model weights and ML artifacts
+*.pkl
+*.joblib
+*.pt
+*.bin
+*.safetensors
+ml/artifacts/
+
+# Datasets: raw/processed live outside the repo (SCRIPTSENSE_DATA_DIR); manifests are tracked
+data/raw/
+data/processed/

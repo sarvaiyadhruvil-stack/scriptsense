@@ -1,0 +1,135 @@
+\section{Implementation}
+\label{sec:implementation}
+
+ScriptSense is implemented as a reproducible pipeline rather than a UI mock: every displayed
+score is produced by a real inference pipeline, and no example percentages or source matches
+are hard-coded. This section summarises the stack and the reproducibility machinery.
+
+\subsection{Project Development Lifecycle and Status}
+\label{subsec:lifecycle}
+
+\Cref{fig:lifecycle} summarises the end-to-end development lifecycle of ScriptSense, from
+problem identification through to validation, and---crucially---records the \emph{honest} status
+of each stage. Stages shown in green are complete and backed by produced artifacts (manifests,
+the trained-model directory, the evaluation files, and the running v2 API and frontend). The
+stage shown with a dashed outline is planned: only the early components of the
+similarity/plagiarism engine exist (fingerprinting and lexical-search modules), and it is not yet
+integrated into the serving path. The amber stage is ongoing: full-data retraining, the baseline
+and ablation runs, and domain-aware threshold calibration remain in progress following the
+development-model results of \cref{sec:evaluation}. Two decision points are made explicit because
+they are enforced in code and in the evaluation protocol: the data pipeline aborts if the leakage
+audit (\cref{subsec:det-split}) detects any cross-split overlap, and the evaluation gate feeds
+back into model improvement when the launch criteria (\cref{subsec:eval-launch}) are not met. The
+diagram deliberately does not mark any planned or in-progress activity as completed.
+
+\begin{figure*}[tbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={rounded corners,draw,align=center,text width=30mm,inner sep=3pt,minimum height=9mm},
+  done/.style={box,draw=green!55!black,fill=green!12},
+  ongoing/.style={box,draw=orange!80!black,fill=orange!18},
+  planned/.style={box,draw=gray!60,fill=gray!8,dashed},
+  dec/.style={diamond,aspect=2.2,draw=blue!55!black,fill=blue!10,align=center,inner sep=1pt,text width=19mm,font=\scriptsize},
+  go/.style={-{Latex[length=2mm]},semithick},
+  fb/.style={-{Latex[length=2mm]},semithick,dashed,red!55!black},
+  lbl/.style={font=\scriptsize,inner sep=1pt},
+]
+% ---- Column 1
+\node[done] (s1) {1.~Problem identification};
+\node[done,below=4mm of s1] (s2) {2.~Literature review};
+\node[done,below=4mm of s2] (s3) {3.~Requirement analysis};
+\node[done,below=4mm of s3] (s4) {4.~Dataset identification \& collection};
+\node[done,below=4mm of s4] (s5) {5.~Cleaning \& preprocessing};
+% ---- Column 2
+\node[done,right=18mm of s1] (s6) {6.~Dataset construction \& leakage audit};
+\node[dec,below=5mm of s6] (d1) {Leakage audit passes?};
+\node[done,below=5mm of d1] (s7) {7.~Model architecture selection};
+\node[done,below=4mm of s7] (s8) {8.~Detector development \& training};
+\node[planned,below=4mm of s8] (s9) {9.~Similarity \& plagiarism engine};
+% ---- Column 3
+\node[done,right=18mm of s6] (s10) {10.~Backend \& API development};
+\node[done,below=4mm of s10] (s11) {11.~Integration of components};
+\node[done,below=4mm of s11] (s12) {12.~Testing \& evaluation};
+\node[done,below=4mm of s12] (s13) {13.~Performance analysis};
+\node[dec,below=5mm of s13] (d2) {Evaluation criteria met?};
+\node[ongoing,below=5mm of d2] (s14) {14.~Final validation \& future improvements};
+% ---- Flow
+\draw[go](s1)--(s2); \draw[go](s2)--(s3); \draw[go](s3)--(s4); \draw[go](s4)--(s5);
+\draw[go](s5.east)-- ++(9mm,0) |- (s6.west);
+\draw[go](s6)--(d1);
+\draw[go](d1)-- node[lbl,right]{yes} (s7);
+\draw[fb](d1.west)-- node[lbl,above,pos=0.2]{no} ++(-8mm,0) |- (s6.west);
+\draw[go](s7)--(s8); \draw[go](s8)--(s9);
+\draw[go](s9.east)-- ++(9mm,0) |- (s10.west);
+\draw[go](s10)--(s11); \draw[go](s11)--(s12); \draw[go](s12)--(s13); \draw[go](s13)--(d2);
+\draw[go](d2)-- node[lbl,right]{yes} (s14);
+\draw[fb](d2.west)-- node[lbl,above,pos=0.2]{no, improve} ++(-8mm,0) |- (s8.east);
+% ---- Legend (placed below the lowest node, s14, so it never overlaps the chart)
+\node[done,text width=18mm,minimum height=6mm,anchor=north west]
+      (lg1) at ($(s1.west |- s14.south)+(0,-11mm)$) {Completed};
+\node[ongoing,text width=16mm,minimum height=6mm,right=4mm of lg1] (lg2) {Ongoing};
+\node[planned,text width=16mm,minimum height=6mm,right=4mm of lg2] (lg3) {Planned};
+\node[dec,text width=15mm,right=6mm of lg3] (lg4) {Decision};
+\end{tikzpicture}
+\caption{ScriptSense project development lifecycle with honest per-stage status. Green: complete
+and backed by produced artifacts; amber: ongoing; dashed/grey: planned (only early components
+exist). Diamonds are enforced decision gates---the leakage audit aborts the data build on any
+cross-split overlap, and the evaluation gate loops back to model improvement when the launch
+criteria are not met.}
+\label{fig:lifecycle}
+\end{figure*}
+
+\subsection{Technology Stack}
+\label{subsec:impl-stack}
+
+The machine-learning components are built with PyTorch \cite{paszke2019pytorch} and the
+Hugging Face Transformers library \cite{wolf2020transformers}; the detector is fine-tuned from
+\texttt{deberta-v3-base} with \texttt{roberta-base} as a baseline. The similarity engine uses
+BM25 lexical retrieval and BGE dense embeddings with a FAISS/vector-store index. The
+application layer is a FastAPI service with per-tenant authorisation; the dashboard is a
+React $+$ Vite frontend; and document and result metadata are stored in MongoDB. Large and
+licensed data (raw datasets, processed corpora, trained weights) live outside version control;
+only small manifests are tracked.
+
+\subsection{Reproducible Data and Training Pipeline}
+\label{subsec:impl-pipeline}
+
+The pipeline is a sequence of deterministic scripts: dataset download with hash verification;
+schema inspection; per-source preparation (\texttt{prepare\_semeval}, \texttt{prepare\_txd22},
+\texttt{prepare\_raid}); deduplication and grouped splitting (\cref{subsec:det-split}); detector
+training; threshold calibration; and evaluation. Preprocessing is deterministic under fixed
+seeds. Each artifact records the dataset manifest version and SHA-256, the configuration, the
+random seed, the package versions, and the model/tokenizer identifiers, so that a reported
+number can be traced to the exact data and code that produced it. The training script refuses
+to start if the leakage audit finds any normalised text shared between a training and an
+evaluation split (\cref{subsec:det-split}), making leakage a build-breaking error rather than
+a silent one.
+
+\subsection{Training Infrastructure}
+\label{subsec:impl-infra}
+
+Training is resumable: a checkpoint containing model, optimiser, scheduler, gradient-scaler and
+RNG state is written periodically and at each epoch boundary, and a re-run with the same run
+name continues deterministically from the last checkpoint, which allows training on
+interruption-prone free GPUs. Mixed precision uses \texttt{bf16} on hardware that supports it
+natively and \texttt{fp16} with gradient scaling otherwise, while master weights are kept in
+\texttt{fp32} to avoid the loss instability that half-precision master weights can cause under
+current library versions. On memory-constrained GPUs, gradient checkpointing and (as a
+documented hardware deviation) freezing the word-embedding matrix allow the model to fit; such
+deviations are recorded in the run metadata so that they are visible when results are compared.
+The same pipeline runs on a hosted T4 GPU and on a 4\,GB laptop GPU, differing only in batch
+size and these documented memory options.
+
+\subsection{Serving and Security}
+\label{subsec:impl-security}
+
+The FastAPI layer enforces per-user/tenant authorisation on documents, results, source corpora
+and exports. Uploads are validated by extension, MIME type, size and archive content, and
+parsed in controlled workers with timeouts, because all uploaded content is untrusted; parser
+workers limit decompression bombs and malformed PDFs. A retention policy purges expired
+documents and deletes temporary files after parsing. Request identifiers, model version and
+timings are logged while full document text is not logged by default. When no calibrated model
+is configured, the AI-analysis endpoint returns a service-unavailable status instead of a
+fabricated result, so the system never emits a number not backed by a trained, calibrated
+model.

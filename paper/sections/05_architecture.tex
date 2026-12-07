@@ -1,0 +1,122 @@
+\section{System Architecture and Design}
+\label{sec:architecture}
+
+ScriptSense is designed so that each engine is a pipeline of independently substitutable
+modules behind fixed interfaces (a fitted transformer and calibration record for the
+detector; an index and an alignment stage for the similarity engine). This section gives the
+module decomposition and the serving design; the per-module methodology follows in
+\cref{sec:detector,sec:similarity}.
+
+\subsection{Overview}
+\label{subsec:arch-overview}
+
+\Cref{fig:system} shows the top-level design. A shared ingestion stage extracts text and
+offsets from an uploaded document; the two engines then run independently and emit two
+separate reports. No value crosses from one engine to the other (challenge~C5).
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw,rounded corners,align=center,inner sep=4pt,minimum height=8mm},
+  eng/.style={draw,rounded corners,align=center,fill=black!4,inner sep=6pt},
+  arr/.style={-{Latex[length=2mm]},thick},
+  node distance=5mm,
+]
+\node[box,fill=black!6] (ingest) {Document ingestion \& extraction\\ \scriptsize (PDF/DOCX/TXT $\to$ text $+$ page/char offsets)};
+
+\node[eng,below left=9mm and -18mm of ingest] (ai) {
+  \textbf{AI-writing engine}\\[2pt]
+  \scriptsize segmentation $\to$ chunking $\to$\\
+  \scriptsize DeBERTa multi-task $\to$ calibration\\
+  \scriptsize $\to$ thresholding $\to$ aggregation
+};
+\node[eng,below right=9mm and -18mm of ingest] (sim) {
+  \textbf{Similarity engine}\\[2pt]
+  \scriptsize normalisation $\to$ fingerprint\\
+  \scriptsize $+$ BM25 $+$ BGE retrieval\\
+  \scriptsize $\to$ alignment $\to$ aggregation
+};
+
+\node[box,below=7mm of ai,fill=blue!5] (air) {AI-writing report\\ \scriptsize (4-class, calibrated, abstaining)};
+\node[box,below=7mm of sim,fill=green!6] (simr) {Similarity report\\ \scriptsize (matched-text \%, linked sources)};
+
+\draw[arr] (ingest) -- (ai);
+\draw[arr] (ingest) -- (sim);
+\draw[arr] (ai) -- (air);
+\draw[arr] (sim) -- (simr);
+\draw[dashed] (air.south east) -- (simr.south west) node[midway,below,font=\scriptsize]{no shared score};
+\end{tikzpicture}
+\caption{ScriptSense top-level architecture: a shared ingestion stage feeds two independent
+engines that emit two separate reports.}
+\label{fig:system}
+\end{figure}
+
+\subsection{AI-Writing Engine Modules}
+\label{subsec:arch-detector}
+
+The detector pipeline (\cref{fig:detector}) comprises six stages.
+\begin{description}[leftmargin=1.1em,style=nextline,itemsep=1pt]
+\item[\textnormal{\emph{D1 Segmentation and eligibility.}}] The extracted text is split into
+blocks; non-prose blocks (references, code, tables, very short fragments) are marked
+ineligible and excluded, while their word counts are recorded so the report can state how
+much text was analysed and how much excluded.
+\item[\textnormal{\emph{D2 Chunking.}}] Eligible prose is split into overlapping token windows
+(default 384 tokens, 64-token overlap) with original character offsets preserved, so that
+flagged spans map back to the document (\cref{subsec:chunking}).
+\item[\textnormal{\emph{D3 Encoding and multi-task inference.}}] Each chunk is encoded by the
+fine-tuned DeBERTa-v3 model, producing four-class and binary logits.
+\item[\textnormal{\emph{D4 Calibration.}}] Logits are temperature-scaled using the
+validation-fitted temperatures (\cref{subsec:calibration-method}).
+\item[\textnormal{\emph{D5 Thresholding.}}] The calibrated AI signal is compared against the
+operating point selected under the human false-positive constraint (\cref{subsec:thresholds}).
+\item[\textnormal{\emph{D6 Aggregation.}}] Chunk predictions are aggregated by eligible token
+count into a document-level class, probabilities, abstention decision and highlighted spans
+(\cref{subsec:aggregation}).
+\end{description}
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  stage/.style={draw,rounded corners,align=center,minimum width=15mm,minimum height=9mm,fill=black!4},
+  arr/.style={-{Latex[length=1.8mm]},thick},
+  node distance=3.2mm,
+]
+\node[stage] (d1) {D1\\seg.};
+\node[stage,right=of d1] (d2) {D2\\chunk};
+\node[stage,right=of d2] (d3) {D3\\DeBERTa};
+\node[stage,right=of d3] (d4) {D4\\calib.};
+\node[stage,right=of d4] (d5) {D5\\thresh.};
+\node[stage,right=of d5] (d6) {D6\\aggreg.};
+\draw[arr] (d1)--(d2); \draw[arr] (d2)--(d3); \draw[arr] (d3)--(d4);
+\draw[arr] (d4)--(d5); \draw[arr] (d5)--(d6);
+\end{tikzpicture}
+\caption{AI-writing engine pipeline. Offsets are preserved through D1--D2 so that D6 can map
+flagged spans back to the original document.}
+\label{fig:detector}
+\end{figure}
+
+\subsection{Similarity Engine Modules}
+\label{subsec:arch-similarity}
+
+The similarity pipeline comprises: (S1) ingestion and offset-preserving extraction;
+(S2) normalisation with a conservative exclusion parser for quotations and bibliography;
+(S3) word $n$-gram/shingle fingerprinting with a winnowing-style candidate generator;
+(S4) lexical retrieval (BM25) and semantic retrieval (BGE embeddings) for candidate sources;
+(S5) passage alignment of submitted chunks against top candidates, optionally reranked; and
+(S6) aggregation into a matched-text percentage under transparent overlap rules, with a
+disclosed corpus-scope statement. The methodology is detailed in \cref{sec:similarity}.
+
+\subsection{Serving, Security and Retention}
+\label{subsec:arch-serving}
+
+Both engines are served behind a FastAPI application with per-user/tenant authorisation on
+documents, results and exports, so that one user's document is never exposed to another.
+Uploaded files are validated (extension, MIME type, size, archive content) and parsed in
+controlled workers with timeouts, because all uploaded content is treated as untrusted.
+Documents are retained according to a configured retention policy and purged thereafter;
+temporary files are deleted after parsing. Request identifiers, model version and timings are
+logged, while full document text is not logged by default. The API returns a service-unavailable
+status rather than a fabricated score when no calibrated model is configured, so the system
+never emits a number that is not backed by a model.

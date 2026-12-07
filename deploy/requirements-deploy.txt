@@ -1,0 +1,26 @@
+# Runtime dependencies for the single-service deployment (torch is installed
+# separately from the CPU index in the Dockerfile). ML versions match training.
+
+# --- Web / API ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+motor==3.6.0
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.18
+pydantic-settings==2.7.0
+email-validator==2.2.0
+
+# --- Document parsing ---
+pdfplumber==0.11.4
+python-docx==1.1.2
+
+# --- Model / inference (match ml/requirements.txt) ---
+transformers==5.7.0
+tokenizers==0.22.2
+sentencepiece==0.2.2
+protobuf==7.36.2
+numpy==2.3.1
+scipy==1.18.1
+scikit-learn==1.7.1
+huggingface_hub==1.33.0

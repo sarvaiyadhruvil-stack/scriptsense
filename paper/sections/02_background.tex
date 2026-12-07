@@ -1,0 +1,150 @@
+\section{Background and Related Concepts}
+\label{sec:background}
+
+This section establishes the concepts on which the two ScriptSense engines are built: how
+modern LLMs produce text, the transformer encoders used for classification, the main
+families of AI-text detection, why paraphrasing is a first-order difficulty, why
+probability calibration is required for a responsible detector, and how source-similarity
+detection differs fundamentally from origin analysis.
+
+\subsection{How Large Language Models Generate Text}
+\label{subsec:llm-generation}
+
+A modern generative LLM is an autoregressive model that factorises the probability of a
+token sequence $w_{1:T}$ as
+\begin{equation}
+p_\theta(w_{1:T}) = \prod_{t=1}^{T} p_\theta(w_t \mid w_{<t}),
+\label{eq:autoregressive}
+\end{equation}
+and produces text by sampling from the per-step distribution
+$p_\theta(w_t \mid w_{<t})$. That distribution is obtained from logits $\bm{z}_t$ through a
+temperature-scaled softmax,
+\begin{equation}
+p_\theta(w_t = v \mid w_{<t}) = \frac{\exp(z_{t,v}/\tau)}{\sum_{v'} \exp(z_{t,v'}/\tau)},
+\label{eq:sampling-softmax}
+\end{equation}
+optionally restricted to a truncated vocabulary by top-$k$ or nucleus (top-$p$) sampling.
+The decoding configuration---$\tau$, $k$, $p$, and any repetition penalty---materially
+changes the statistical fingerprint of the output, which is one reason a detector trained
+on one decoding setting may not transfer to another \cite{dugan2024raid}. Two properties of
+\cref{eq:autoregressive} are important for detection. First, machine text tends to occupy
+high-probability regions under its own generating model, a regularity exploited by
+zero-shot detectors (\cref{subsec:detection-families}). Second, because the model is trained
+to imitate human text, there is no guarantee of a universal, model-independent signal that
+separates the two distributions; this is the formal root of challenge~C2.
+
+\subsection{Transformer Encoders for Text Classification}
+\label{subsec:encoders}
+
+The detection engine is a \emph{discriminative} transformer encoder, not a generator. The
+transformer architecture \cite{vaswani2017attention} represents a token sequence through
+stacked self-attention and feed-forward layers; an encoder such as BERT
+\cite{devlin2019bert} is pre-trained on large corpora and then fine-tuned for downstream
+classification by attaching a lightweight head to a pooled representation. RoBERTa
+\cite{liu2019roberta} improves BERT through a more robust pre-training recipe and is a
+standard, strong baseline for text classification, including AI-text detection
+\cite{solaiman2019release}.
+
+ScriptSense adopts \texttt{deberta-v3-base} \cite{he2023debertav3} as its primary encoder.
+DeBERTa introduces disentangled attention over content and relative position, and the v3
+variant replaces masked-language-model pre-training with an ELECTRA-style replaced-token
+detection objective, using gradient-disentangled embedding sharing to avoid the ``tug of
+war'' between generator and discriminator embeddings. These changes improve sample
+efficiency and downstream accuracy on standard benchmarks, which motivates its use as the
+primary model; RoBERTa is retained as a controlled baseline so that the choice can be
+justified empirically rather than assumed (\cref{sec:evaluation}). Both encoders operate on
+subword tokens produced by a SentencePiece-style tokenizer \cite{kudo2018sentencepiece},
+and are fine-tuned with the decoupled-weight-decay AdamW optimiser
+\cite{loshchilov2019adamw} using the Transformers and PyTorch libraries
+\cite{wolf2020transformers,paszke2019pytorch}.
+
+\subsection{Families of AI-Text Detection}
+\label{subsec:detection-families}
+
+Published detection methods fall into three families, which differ in what they require and
+in how they fail.
+
+\paragraph{Statistical / zero-shot detectors.}
+These score text using the probabilities of a reference LLM, without a trained classifier.
+Perplexity-based scoring is the simplest instance; DetectGPT \cite{mitchell2023detectgpt}
+refines it by observing that machine text tends to lie near local maxima of the model's
+log-probability function, so perturbing the text lowers its score more for machine text
+than for human text. Binoculars \cite{hans2024binoculars} contrasts the perplexity of one
+``observer'' model with the cross-perplexity of a second ``performer'' model, achieving
+strong zero-shot detection at very low false-positive rates. These methods need no training
+data but require access to one or more reference models at inference time and degrade when
+the generator is unknown or the text has been edited.
+
+\paragraph{Supervised classifiers.}
+These fine-tune a model on labelled human/machine text. The RoBERTa-based GPT-2 output
+detector \cite{solaiman2019release} is an early example; Ghostbuster \cite{verma2024ghostbuster}
+combines features from several weaker models with a trained classifier and reports strong
+cross-domain document-level detection without access to the target model's token
+probabilities. Supervised detectors can be accurate in-distribution but are sensitive to
+domain shift, unseen generators and the leakage problems of~C4, which is why ScriptSense
+treats data governance as a first-class concern. ScriptSense belongs to this family but
+extends it from a binary task to the four-class origin taxonomy with an auxiliary binary
+head.
+
+\paragraph{Watermarking.}
+Watermarking \cite{kirchenbauer2023watermark} intervenes at \emph{generation} time, biasing
+the sampler of \cref{eq:sampling-softmax} towards a pseudo-randomly chosen ``green'' subset
+of the vocabulary so that a party who knows the key can later detect the signal. Watermarking
+is powerful but only applies to text produced by a cooperating, watermark-enabled model;
+it cannot analyse arbitrary submitted text and is therefore complementary to, not a
+substitute for, post-hoc detection. ScriptSense is a post-hoc system and does not assume
+watermarked input.
+
+\subsection{Paraphrasing, ``Humanising'' and Robustness}
+\label{subsec:paraphrasing}
+
+The class of attacks most relevant to academic integrity rewrites machine text to move it
+towards the human distribution while preserving meaning. Krishna et al.\
+\cite{krishna2023paraphrasing} train an 11B-parameter paraphraser (DIPPER) and show that it
+sharply reduces the accuracy of watermarking, DetectGPT, GPTZero and a commercial
+classifier; Sadasivan et al.\ \cite{sadasivan2023can} argue more generally that as machine
+and human distributions converge, reliable detection becomes information-theoretically hard.
+Adversarial-training defences such as RADAR \cite{hu2023radar} improve robustness by jointly
+training a detector against a paraphraser. These results have two consequences for
+ScriptSense. First, the \clsPara{} class must be learned from genuinely
+paraphrase-transformed, provenance-bearing data rather than assumed; the RAID benchmark
+\cite{dugan2024raid} provides documented paraphrase and adversarial variants for this
+purpose. Second, robustness must be \emph{measured} (as an out-of-distribution and
+attack-sliced evaluation, \cref{sec:evaluation}), not claimed.
+
+\subsection{Probability Calibration}
+\label{subsec:calibration}
+
+A detector that outputs a class probability is only useful for decision support if that
+probability is \emph{calibrated}: among inputs assigned probability $p$, a fraction close to
+$p$ should actually belong to the class. Modern neural networks are typically
+over-confident \cite{guo2017calibration}. ScriptSense therefore applies \emph{temperature
+scaling} \cite{guo2017calibration}, which divides the logits by a single scalar $T>0$ fitted
+by minimising negative log-likelihood on held-out validation data,
+\begin{equation}
+\hat{p}(y \mid \bm{z}) = \mathrm{softmax}\!\left(\bm{z}/T\right),
+\label{eq:temperature}
+\end{equation}
+and never on the test set. Temperature scaling preserves the predicted class (it is
+monotonic) while correcting confidence, and is the basis for the
+false-positive-constrained thresholds of \cref{sec:detector}. Calibration quality is itself
+reported (expected calibration error and Brier score) so that the uncertainty ScriptSense
+displays is trustworthy rather than cosmetic.
+
+\subsection{Source Similarity Versus Origin Analysis}
+\label{subsec:similarity-background}
+
+Source-similarity (``plagiarism'') detection answers a different question from origin
+analysis: does the submitted text \emph{match} existing sources? Classical systems detect
+near-duplicate passages with document fingerprinting---Broder's shingling and MinHash
+\cite{broder1997resemblance} and the winnowing local-fingerprinting algorithm
+\cite{schleimer2003winnowing}, which underpins the widely used MOSS service---combined with
+lexical retrieval such as Okapi BM25 \cite{robertson2009bm25}. Semantic retrieval with dense
+sentence embeddings \cite{reimers2019sbert,xiao2024cpack} can surface paraphrased matches
+that share meaning but not words, but semantic similarity is \emph{candidate evidence}, not
+proof of copying, and must be confirmed by passage alignment. The PAN shared tasks and the
+PAN-PC-11 corpus \cite{potthast2011pan} provide the standard benchmark for external and
+intrinsic plagiarism detection with known source--plagiarism links. Crucially, the
+similarity engine does \emph{not} use the AI detector's probability as a substitute for text
+matching, and the AI detector does not use retrieval scores; keeping the two engines
+independent (challenge~C5) is what allows each report to be interpreted on its own terms.

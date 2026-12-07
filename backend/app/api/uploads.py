@@ -16,12 +16,24 @@ from typing import List
 
 router = APIRouter()
 
-@router.post("/analyze", response_model=schemas.SubmissionResult)
+@router.post("/analyze", deprecated=True)
 async def analyze_file(
     file: UploadFile = File(...),
     db = Depends(get_database),
     current_user: dict = Depends(security.get_current_user)
 ):
+    # Retired: the legacy heuristic/ensemble analyzer is replaced by the trained,
+    # calibrated model served at /api/v2. Clients must use the two-step v2 flow:
+    #   POST /api/v2/documents  ->  POST /api/v2/documents/{id}/ai-analysis
+    raise HTTPException(
+        status_code=410,
+        detail={
+            "code": "ENDPOINT_RETIRED",
+            "message": "This endpoint has been retired. Use POST /api/v2/documents then "
+                       "POST /api/v2/documents/{document_id}/ai-analysis.",
+        },
+    )
+    # --- unreachable legacy implementation retained below for reference only ---
     ext = await validate_file(file)
     
     file_path = os.path.join(settings.UPLOAD_DIR, file.filename)

@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     PERPLEXITY_MODEL: str = "gpt2"
     CORS_ORIGIN: str = "http://localhost:5173"
     ENVIRONMENT: str = "development"
+    # v2 analysis pipeline (ml/). Path to a trained run's best/ directory containing
+    # heads.pt + calibration.json. Empty = AI analysis unavailable (503), never placeholder scores.
+    SCRIPTSENSE_MODEL_DIR: str = ""
+    DOCUMENT_RETENTION_DAYS: int = 30
+    EXTRACTION_TIMEOUT_SECONDS: int = 120
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

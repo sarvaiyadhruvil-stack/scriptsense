@@ -1,0 +1,233 @@
+\section{Evaluation Methodology and Framework}
+\label{sec:evaluation}
+
+This section defines how ScriptSense is evaluated and reports the results of the first
+completed model. In keeping with the project's integrity constraints, it specifies the metrics,
+the held-out tests and the ablations, then reports measured results for a $35\%$ development
+model (\cref{subsec:eval-results}) read directly from the evaluation artifacts. Experiments that
+have not been run---the \texttt{roberta-base} baseline, the source ablations and the full-data
+model---remain marked \pending{\ldots} and are not reported as results. No number is a promise,
+and no result is stated before its run is complete and verified.
+
+\subsection{Evaluation Principles}
+\label{subsec:eval-principles}
+
+Three principles govern the protocol. (i) Metrics are computed only on untouched held-out data;
+thresholds, hyperparameters and calibration are never selected on the final test or challenge
+sets. (ii) Because false positives on human writing are the dominant harm (C3), per-class
+recall and the human false-positive rate are reported, not only aggregate accuracy. (iii) The
+leakage audit (\cref{subsec:det-split}) must pass, or results are void.
+
+\subsection{Metrics}
+\label{subsec:eval-metrics}
+
+For class $k$ with true positives $TP_k$, false positives $FP_k$ and false negatives $FN_k$,
+\begin{equation}
+P_k = \frac{TP_k}{TP_k + FP_k}, \quad
+R_k = \frac{TP_k}{TP_k + FN_k}, \quad
+F1_k = \frac{2 P_k R_k}{P_k + R_k},
+\label{eq:prf}
+\end{equation}
+and the macro average weights every class equally,
+$\mathrm{macro}\text{-}X = \tfrac{1}{K}\sum_{k} X_k$, $X\in\{P,R,F1\}$. For the binary head we
+report AUROC and AUPRC (threshold-independent ranking quality) and, at each deployed operating
+point, the human false-positive rate of \cref{eq:fpr}. Calibration is quantified by the
+expected calibration error over $M$ confidence bins,
+\begin{equation}
+\mathrm{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N}\,\bigl|\,\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\,\bigr|,
+\label{eq:ece}
+\end{equation}
+and by the multiclass Brier score
+$\mathrm{BS} = \tfrac{1}{N}\sum_i \sum_c (\hat{p}_{ic} - \mathbb{1}[y_i=c])^2$. Headline metrics
+are reported with bootstrap or grouped-resplit confidence intervals, and sliced by domain,
+length, generator, editing/attack type and human-writing subgroup.
+
+\subsection{Required Held-Out Tests}
+\label{subsec:eval-tests}
+
+\begin{enumerate}[label=\textbf{T\arabic*.},leftmargin=2.4em]
+\item \textbf{In-domain validation} on the official SemEval development split.
+\item \textbf{Prompt-grouped TXD-22 challenge} test (no prompt shared with training).
+\item \textbf{RAID out-of-domain/generator/attack holdout}, with no tuning on the challenge rows,
+preferring generator-family holdouts for the unseen-generator case.
+\item \textbf{Academic matched held-out} test (if the consented source is collected).
+\item \textbf{Human false-positive stress test} on short passages, non-native English,
+formula-heavy/scientific writing, quotations, reference sections and heavily edited writing.
+\item \textbf{Data-leakage audit} comparing normalised exact hashes and near-duplicates across
+splits; the training script fails on detected leakage.
+\end{enumerate}
+
+\subsection{Ablations}
+\label{subsec:eval-ablations}
+
+The following are compared on identical splits so that the contribution of each design choice,
+and of each data source, is isolated: \texttt{roberta-base} baseline; \texttt{deberta-v3-base}
+binary-only; \texttt{deberta-v3-base} four-class multi-task (primary); primary \emph{without}
+RAID paraphrase examples; primary \emph{without} TXD-22 mixed examples; primary \emph{without}
+the academic matched set; and, optionally, with perplexity/statistical features, included only
+if a controlled ablation shows a held-out improvement.
+
+\subsection{Results of the 35\% Development Model}
+\label{subsec:eval-results}
+
+The results below are from a \emph{documented development model}, not the final system: the
+primary encoder \texttt{deberta-v3-base} fine-tuned on a stratified $35\%$ subset of the
+training rows ($96{,}780$ rows; \cref{subsec:det-config}) with the word-embedding matrix frozen
+to fit a $4$\,GB GPU, max sequence length $384$, learning rate $2\!\times\!10^{-5}$, three epochs
+($18{,}147$ optimiser steps) in \texttt{bf16}, with early-stopping selection at epoch~1
+(validation four-class macro-F1 $0.919$). Calibration (temperature scaling on validation only)
+gave $T_4=1.90$, $T_2=2.10$; the deployed operating point is the $1\%$-FPR threshold
+$\tau=0.978$ fitted on validation. Every figure below is read directly from the evaluation
+artifacts of this run; the \texttt{roberta-base} baseline, the source ablations
+(\cref{subsec:eval-ablations}) and the full-data model have \emph{not} been run and remain
+marked \pending{} in \cref{tab:res-ablation}. These results therefore establish feasibility, not
+the final performance of ScriptSense.
+
+\paragraph{Binary separability and calibration.}
+\Cref{tab:res-binary} reports the binary human-versus-AI head. Ranking quality is strong on all
+three held-out sets (AUROC $0.988$--$0.994$), and calibration after temperature scaling is good
+on TXD-22 and the RAID challenge (binary ECE $\le 0.009$) but poor on SemEval (ECE $0.168$),
+which is consistent with the domain-shift effect discussed below.
+
+\begin{table}[tbp]
+\centering
+\caption{Binary head and calibration, 35\% development model (measured; $95\%$ grouped-bootstrap
+CI in brackets where computed). Human FPR is at the deployed $1\%$ operating point
+($\tau=0.978$, fitted on validation).}
+\label{tab:res-binary}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\columnwidth}{@{}X c c c@{}}
+\toprule
+\textbf{Metric} & \textbf{SemEval} & \textbf{TXD-22} & \textbf{RAID chal.} \\
+ & ($n{=}29{,}175$) & ($n{=}6{,}559$) & ($n{=}15{,}723$) \\
+\midrule
+AUROC & $0.993$ & $0.995$ & $0.988$ \\
+\quad\scriptsize 95\% CI & \scriptsize[.992,.994] & \scriptsize[.988,.998] & \scriptsize[.986,.990] \\
+AUPRC & $0.994$ & $1.000$ & $0.999$ \\
+AI recall & $0.996$ & $0.972$ & $0.934$ \\
+Human FPR @ deployed & $0.144$ & $0.017$ & $0.032$ \\
+\quad\scriptsize 95\% CI & \scriptsize[.139,.150] & \scriptsize[.003,.032] & \scriptsize[.023,.042] \\
+Binary ECE & $0.168$ & $0.009$ & $0.007$ \\
+Binary Brier & $0.179$ & $0.009$ & $0.023$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Four-class, per-class results.}
+\Cref{tab:res-fourway} gives per-class precision, recall and F1 on each held-out set. Macro-F1
+is averaged over the classes \emph{present} in a set (a set that contains no examples of a class
+cannot measure it); SemEval contains only \clsHuman{} and \clsGen{}, and the RAID challenge
+contains no \clsMixed{}, so those cells are marked ``n/a''. On the two sets that do contain
+paraphrased and mixed text, the hardest classes are detected well: TXD-22 reaches $0.912$ recall
+on \clsPara{} and $0.894$ on \clsMixed{}, and the RAID challenge reaches $0.917$ recall on
+\clsPara{}. This is the central positive finding---edited AI text is detectable in-distribution,
+not only clean AI text.
+
+\begin{table}[tbp]
+\centering
+\caption{Four-class per-class results of the 35\% development model (measured), grouped by
+held-out test set. ``n/a'' means the class has no examples in that set; macro-F1 is over the
+classes present. Support is the number of test passages in the class.}
+\label{tab:res-fourway}
+\small
+\begin{tabularx}{\columnwidth}{@{}l*{4}{>{\centering\arraybackslash}X}@{}}
+\toprule
+\textbf{Class} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{Support} \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{SemEval} ($n=29{,}175$)\;---\; macro-F1 $0.745$, accuracy $0.790$}\\[1pt]
+\clsHuman{} & .997 & .465 & .634 & 11{,}196 \\
+\clsGen{}   & .753 & .993 & .856 & 17{,}979 \\
+\clsPara{}  & \multicolumn{3}{c}{n/a} & 0 \\
+\clsMixed{} & \multicolumn{3}{c}{n/a} & 0 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\textit{TXD-22} ($n=6{,}559$)\;---\; macro-F1 $0.911$, accuracy $0.968$}\\[1pt]
+\clsHuman{} & .986 & .719 & .831 & 295 \\
+\clsGen{}   & .983 & .999 & .991 & 5{,}082 \\
+\clsPara{}  & .951 & .912 & .931 & 297 \\
+\clsMixed{} & .886 & .894 & .890 & 885 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\textit{RAID challenge} ($n=15{,}723$)\;---\; macro-F1 $0.902$, accuracy $0.939$}\\[1pt]
+\clsHuman{} & .897 & .754 & .819 & 1{,}341 \\
+\clsGen{}   & .941 & .972 & .956 & 10{,}031 \\
+\clsPara{}  & .946 & .917 & .931 & 3{,}967 \\
+\clsMixed{} & \multicolumn{3}{c}{n/a} & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{The SemEval false-positive finding.}
+The one clearly weak result is the SemEval human false-positive rate: $14.4\%$ at the deployed
+threshold, against a $1\%$ target, with four-class \clsHuman{} recall of only $0.465$ (SemEval
+human text is frequently confused with \clsGen{}). This is \emph{not} a ranking failure---the
+SemEval binary AUROC is $0.993$, and refitting the threshold on SemEval alone achieves $1\%$ FPR
+at $90\%$ AI recall. It is a \emph{threshold-transfer / domain-shift} problem: the single global
+threshold calibrated on the mixed validation set does not transfer to SemEval's human
+distribution, which differs from the TXD-22/RAID-dominated validation mix (where human FPR is
+$1.7\%$ and $3.2\%$, both near target). This is exactly the human false-positive risk that
+challenge~C3 and the stress test~T5 are designed to surface, and it is a limitation of this
+development model, reported rather than hidden.
+
+\paragraph{Unseen-generator robustness.}
+On the RAID unseen-generator subset ($2{,}746$ AI records from a held-out generator family, no
+human records), the model still recalls $82.3\%$ of AI text at the deployed threshold. Detection
+degrades on a genuinely unseen generator, as the literature predicts \cite{dugan2024raid}, but
+does not collapse.
+
+\paragraph{Confusion matrices and reliability.}
+\Cref{fig:eval} shows, per test set, the four-class confusion matrix and the binary reliability
+diagram. The TXD-22 and RAID matrices are strongly diagonal; the SemEval matrix shows the
+human$\to$\clsGen{} confusion quantified above. The reliability curves are close to the diagonal
+at high confidence after temperature scaling on TXD-22 and RAID, and depart from it on SemEval.
+
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/txd22_test.png}\\[2pt]
+\includegraphics[width=0.86\textwidth]{figures/raid_challenge.png}\\[2pt]
+\includegraphics[width=0.86\textwidth]{figures/semeval_a_test.png}
+\caption{Four-class confusion matrices (left) and binary reliability diagrams (right) of the
+35\% development model on TXD-22 (top), the RAID challenge (middle) and SemEval (bottom). The
+SemEval panel shows the human$\to$\clsGen{} confusion behind the elevated false-positive rate.}
+\label{fig:eval}
+\end{figure*}
+
+\paragraph{Ablations (not yet run).}
+The architecture/data ablations of \cref{subsec:eval-ablations} require separate runs that have
+not been performed; \cref{tab:res-ablation} is retained as the template to be filled.
+
+\begin{table*}[tbp]
+\centering
+\caption{Ablation on identical splits (\emph{not yet run}; template). ``Para./Mixed recall'' are
+recall on \clsPara{}/\clsMixed{}; ``Human FPR'' is at the deployed operating point. The primary
+row corresponds to the 35\% development model above but at full data; all rows require their own
+run.}
+\label{tab:res-ablation}
+\small
+\begin{tabularx}{\textwidth}{@{}X c c c c@{}}
+\toprule
+\textbf{Configuration} & \textbf{Macro-F1} & \textbf{Para.\ recall} & \textbf{Mixed recall} & \textbf{Human FPR} \\
+\midrule
+\texttt{roberta-base} baseline & \pending{} & \pending{} & \pending{} & \pending{} \\
+\texttt{deberta-v3-base} binary-only & \pending{} & \pending{} & \pending{} & \pending{} \\
+\texttt{deberta-v3-base} 4-class multi-task (full data) & \pending{} & \pending{} & \pending{} & \pending{} \\
+\quad $-$ RAID paraphrase examples & \pending{} & \pending{} & \pending{} & \pending{} \\
+\quad $-$ TXD-22 mixed examples & \pending{} & \pending{} & \pending{} & \pending{} \\
+\quad $-$ academic matched set & \pending{} & \pending{} & \pending{} & \pending{} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Launch Criteria and Status}
+\label{subsec:eval-launch}
+
+Launch criteria are defined from \emph{measured} held-out results, not promised numbers. The
+system is ready for a given deployment only when, on held-out data: the human false-positive rate
+at the deployed operating point is at or below the declared $\alpha$ \emph{for the target
+domain}; recall on \clsPara{} and \clsMixed{} is meaningfully above chance and reported
+separately; calibration error is small; and out-of-domain generalisation does not collapse.
+Against these criteria, the 35\% development model \emph{passes} on TXD-22-like and RAID-like
+distributions (human FPR $1.7\%$/$3.2\%$, strong \clsPara{}/\clsMixed{} recall, low ECE) and
+\emph{fails the false-positive criterion on SemEval} ($14.4\%$), because the global threshold does
+not transfer to that domain. The indicated next steps are therefore domain-aware or per-domain
+threshold calibration, the full-data retraining, and the baseline/ablation runs; until those are
+complete, no claim beyond the measured development-model results above is made.

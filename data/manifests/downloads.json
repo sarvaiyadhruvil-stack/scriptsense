@@ -1,0 +1,38 @@
+{
+  "raid_train": {
+    "hash": "52f04ceebc126064e68fbd22d8b736964065745464f4bfd52e488150b49f84e4",
+    "hash_algo": "sha256",
+    "landing_page": "https://huggingface.co/datasets/liamdugan/raid",
+    "license": "MIT (per Hugging Face dataset card); generations derive from third-party source texts - confirm terms before redistribution",
+    "local_path": "raid\\train.csv",
+    "name": "raid_train",
+    "size_bytes": 11779491051,
+    "url": "https://huggingface.co/datasets/liamdugan/raid/resolve/main/train.csv",
+    "verified_at": "2026-10-25T07:24:45.690976+00:00",
+    "version": "HF liamdugan/raid main, LFS oid above"
+  },
+  "semeval": {
+    "hash": "a126d3369b55931ac43da585aededef6",
+    "hash_algo": "md5",
+    "landing_page": "https://zenodo.org/records/11002158",
+    "license": "UNSTATED in Zenodo record metadata; user confirmed research use on 2026-10-25. Do not redistribute until terms are confirmed.",
+    "local_path": "semeval2024_task8\\SemEval2024-Task8-data.zip",
+    "name": "semeval",
+    "size_bytes": 419460633,
+    "url": "https://zenodo.org/records/11002158/files/SemEval2024-Task8-data.zip?download=1",
+    "verified_at": "2026-10-25T07:10:46.800546+00:00",
+    "version": "Zenodo record 11002158"
+  },
+  "txd22": {
+    "hash": "232c260f8caf7ea61a331f39fa730956862afbe0c5fc554720daa07d215a2f7d",
+    "hash_algo": "sha256",
+    "landing_page": "https://data.mendeley.com/datasets/prcjcggtjf/1",
+    "license": "CC BY 4.0 (per Mendeley Data record; attribution required)",
+    "local_path": "txd22\\TXD-22 A Large-Scale Benchmark Dataset.csv",
+    "name": "txd22",
+    "size_bytes": 121656267,
+    "url": "https://data.mendeley.com/public-files/datasets/prcjcggtjf/files/1e842f9d-4ff8-4986-bc7c-cde460f806ee/file_downloaded",
+    "verified_at": "2026-10-25T07:00:52.937333+00:00",
+    "version": "Mendeley Data v1, DOI 10.17632/prcjcggtjf.1, published 2026-07-01"
+  }
+}

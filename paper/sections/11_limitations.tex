@@ -1,0 +1,43 @@
+\section{Challenges and Limitations}
+\label{sec:limitations}
+
+The limits of the approach are stated here so that the system's guarantees are not overstated.
+
+\begin{enumerate}[label=\textbf{L\arabic*.},leftmargin=2.4em]
+\item \textbf{Detection is probabilistic, not proof.} A ScriptSense score estimates
+text-origin patterns; it is not evidence of who wrote a text, and is not a probability of
+misconduct. As human and machine distributions converge, reliable separation becomes
+fundamentally hard \cite{sadasivan2023can}, so a calibrated signal with abstention is the
+appropriate goal, not a verdict.
+
+\item \textbf{Edited and mixed text is the hardest case.} The \clsPara{} and \clsMixed{}
+classes sit closest to the human distribution and are the most likely to be both missed and
+falsely flagged; paraphrasing is a documented, effective evasion \cite{krishna2023paraphrasing}.
+Performance on these classes must be read from their per-class recall, not from an aggregate.
+
+\item \textbf{Domain and language scope.} The detector is validated only on English prose from
+its training/evaluation domains. Other genres, languages, and writing populations may be
+unreliable, and multilingual use is out of scope unless multilingual data is explicitly added
+and validated.
+
+\item \textbf{Finite corpus coverage.} The similarity engine checks a disclosed, finite corpus
+(and any permitted external provider); it does not claim internet-wide coverage, and a
+low similarity figure only means low overlap \emph{with the indexed corpus}.
+
+\item \textbf{Not a commercial-detector equivalent.} ScriptSense does not reproduce, and does
+not claim equivalence to, any commercial detector. Commercial systems use proprietary models,
+data and thresholds and can themselves err \cite{turnitin2024ai}; comparing raw scores across
+systems is not meaningful.
+
+\item \textbf{Development-model results, with a known weakness.} The reported results
+(\cref{subsec:eval-results}) are for a $35\%$-data development model with frozen word embeddings,
+not the final system; the \texttt{roberta-base} baseline, the source ablations and the full-data
+model have not been run. The model shows strong binary separability and strong paraphrased/mixed
+recall where measurable, but a clearly reported weakness: a $14.4\%$ human false-positive rate on
+SemEval at the deployed threshold, caused by the global threshold not transferring across domains.
+Domain-aware thresholding and full-data retraining are required before any deployment claim.
+
+\item \textbf{Ethical use.} The system must not be used to automatically accuse a student or
+to trigger punishment. It is designed for human-in-the-loop review, with an abstention state
+for uncertain cases, and with secure handling and configured deletion of uploaded documents.
+\end{enumerate}

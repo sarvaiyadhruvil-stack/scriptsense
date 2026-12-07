@@ -1,0 +1,124 @@
+{
+  "path": "semeval2024_task8\\SemEval2024-Task8-data.zip",
+  "zip_members": [
+    "__MACOSX/._SemEval2024-Task8",
+    "__MACOSX/SemEval2024-Task8/._SubtaskB",
+    "__MACOSX/SemEval2024-Task8/._SubtaskC",
+    "SemEval2024-Task8/.DS_Store",
+    "__MACOSX/SemEval2024-Task8/._.DS_Store",
+    "__MACOSX/SemEval2024-Task8/._SubtaskA",
+    "SemEval2024-Task8/SubtaskB/subtaskB_dev.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskB/._subtaskB_dev.jsonl",
+    "SemEval2024-Task8/SubtaskB/subtaskB_train.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskB/._subtaskB_train.jsonl",
+    "SemEval2024-Task8/SubtaskB/subtaskB_test.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskB/._subtaskB_test.jsonl",
+    "SemEval2024-Task8/SubtaskC/subtaskC_dev.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskC/._subtaskC_dev.jsonl",
+    "SemEval2024-Task8/SubtaskC/subtaskC_train.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskC/._subtaskC_train.jsonl",
+    "SemEval2024-Task8/SubtaskC/subtaskC_test.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskC/._subtaskC_test.jsonl",
+    "SemEval2024-Task8/SubtaskA/subtaskA_test_multilingual.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskA/._subtaskA_test_multilingual.jsonl",
+    "SemEval2024-Task8/SubtaskA/subtaskA_train_monolingual.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskA/._subtaskA_train_monolingual.jsonl",
+    "SemEval2024-Task8/SubtaskA/subtaskA_train_multilingual.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskA/._subtaskA_train_multilingual.jsonl",
+    "SemEval2024-Task8/SubtaskA/subtaskA_dev_monolingual.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskA/._subtaskA_dev_monolingual.jsonl",
+    "SemEval2024-Task8/SubtaskA/subtaskA_test_monolingual.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskA/._subtaskA_test_monolingual.jsonl",
+    "SemEval2024-Task8/SubtaskA/subtaskA_dev_multilingual.jsonl",
+    "__MACOSX/SemEval2024-Task8/SubtaskA/._subtaskA_dev_multilingual.jsonl"
+  ],
+  "rows": 159029,
+  "columns": [
+    "row_id",
+    "raw_text",
+    "text",
+    "original_document_id",
+    "prompt_id",
+    "generator",
+    "domain",
+    "attack_or_edit_type",
+    "split",
+    "split_fixed",
+    "group_keys",
+    "source_dataset",
+    "source_row_id",
+    "provenance",
+    "source_label",
+    "class_4way",
+    "label_binary",
+    "license_reference",
+    "words",
+    "class_name"
+  ],
+  "empty_text_rows": 0,
+  "rows_by_split": {
+    "train": 119757,
+    "test": 34272,
+    "validation": 5000
+  },
+  "source_label_counts": {
+    "0": 82123,
+    "1": 76906
+  },
+  "class_4way_counts": {
+    "HUMAN_ONLY": 82123,
+    "AI_GENERATED": 76906
+  },
+  "binary_counts": {
+    "HUMAN_ONLY": 82123,
+    "AI_INVOLVED": 76906
+  },
+  "class_by_split": {
+    "AI_GENERATED": {
+      "test": 18000,
+      "train": 56406,
+      "validation": 2500
+    },
+    "HUMAN_ONLY": {
+      "test": 16272,
+      "train": 63351,
+      "validation": 2500
+    }
+  },
+  "generator_counts": {
+    "human": 65851,
+    "": 34272,
+    "davinci": 14343,
+    "chatGPT": 14339,
+    "dolly": 14046,
+    "cohere": 13678,
+    "bloomz": 2500
+  },
+  "domain_counts": {
+    "unknown": 34272,
+    "reddit": 28500,
+    "wikihow": 28499,
+    "arxiv": 28497,
+    "wikipedia": 26530,
+    "peerread": 12731
+  },
+  "attack_or_edit_counts": {
+    "none": 159029
+  },
+  "word_length_overall": {
+    "mean": 443.0,
+    "p0": 2.0,
+    "p5": 144.0,
+    "p25": 210.0,
+    "p50": 301.0,
+    "p75": 456.0,
+    "p95": 1180.0,
+    "p100": 33223.0
+  },
+  "median_words_by_class": {
+    "AI_GENERATED": 288.0,
+    "HUMAN_ONLY": 321.0
+  },
+  "exact_duplicate_texts_within_source": 5281,
+  "license": "SemEval-2024 Task 8 (Zenodo 11002158); license unstated in record - research use only"
+}

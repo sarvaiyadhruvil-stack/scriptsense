@@ -1,0 +1,92 @@
+\section{Methodology: Source-Similarity Engine}
+\label{sec:similarity}
+
+The similarity engine is a separate subsystem. It does \emph{not} use the AI detector's
+probability as a substitute for text matching, and it reports a matched-text percentage as a
+measure of overlap under documented rules, never a verdict that plagiarism occurred
+(challenge~C5). This section gives its pipeline.
+
+\subsection{Ingestion and Extraction}
+\label{subsec:sim-ingest}
+
+Text is extracted with page and character offsets: PyMuPDF for PDF, \texttt{python-docx} for
+DOCX, and plain reading for TXT, with OCR applied only to image/scanned pages. Offsets are
+stored so that any highlighted match maps back to a location in the original file.
+
+\subsection{Normalisation and Exclusion Parsing}
+\label{subsec:sim-normalise}
+
+The extracted text is Unicode-normalised with conservative whitespace and punctuation
+handling, and a section parser identifies quotations, reference/bibliography sections and
+boilerplate so that matches within them can be labelled and, where appropriate, excluded from
+the headline figure. Original offsets are preserved through normalisation so that report spans
+remain accurate.
+
+\subsection{Fingerprinting}
+\label{subsec:sim-fingerprint}
+
+Exact and near-exact matches are found by $k$-gram (shingle) fingerprinting with a
+winnowing-style selector \cite{schleimer2003winnowing}. The normalised token stream is hashed
+into overlapping $k$-grams; within every sliding window of $w$ consecutive hashes the minimum
+hash is selected (rightmost on ties), yielding a sparse but \emph{guaranteed} fingerprint set:
+winnowing ensures that any shared substring of length at least $w+k-1$ produces at least one
+matching selected fingerprint, while bounding fingerprint density to within a constant factor
+of optimal. Matching fingerprints generate candidate source documents for alignment.
+
+\subsection{Lexical Retrieval}
+\label{subsec:sim-lexical}
+
+In parallel, lexical candidate generation uses Okapi BM25 \cite{robertson2009bm25}. For a
+submitted passage $q$ and an indexed source document $d$,
+\begin{equation}
+\mathrm{BM25}(q,d) = \sum_{t\in q} \mathrm{IDF}(t)\,
+\frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\bigl(1 - b + b\,\tfrac{|d|}{\overline{|d|}}\bigr)},
+\label{eq:bm25}
+\end{equation}
+where $f(t,d)$ is the term frequency, $|d|$ the document length, $\overline{|d|}$ the mean
+length, and $k_1,b$ the standard free parameters. BM25 provides scalable lexical candidate
+retrieval over the indexed corpus (e.g.\ via an inverted index / OpenSearch).
+
+\subsection{Semantic Retrieval}
+\label{subsec:sim-semantic}
+
+To surface paraphrased matches that share meaning but not wording, submitted chunks and corpus
+chunks are embedded with a dense sentence-embedding model (\texttt{bge-base-en-v1.5}
+\cite{xiao2024cpack,reimers2019sbert}) and compared by cosine similarity, retrieved from a
+vector store (FAISS for local development). Semantic similarity is treated strictly as
+\emph{candidate evidence}: a high cosine score promotes a source for alignment but is never
+reported as copied text on its own.
+
+\subsection{Candidate Alignment}
+\label{subsec:sim-align}
+
+Each submitted chunk is aligned against its top candidate source chunks by token/character
+alignment, optionally reranked by a cross-encoder. The engine returns, for each confirmed
+match, the source record identifier/URL, the matched spans, a \emph{match type} (exact,
+near-exact, or semantic/paraphrase), and the exact evidence. Semantic paraphrases are labelled
+as such and never presented as verbatim copies.
+
+\subsection{Aggregation and Corpus Scope}
+\label{subsec:sim-aggregate}
+
+The headline figure is the total matched eligible words as a percentage, computed under
+transparent and reproducible rules for overlapping matches, repeated source matches,
+quotations, bibliography and boilerplate. The report displays the corpus scope and the
+last-indexed date; if only a local corpus is checked, it says so, and no claim of
+internet-wide coverage is made unless a real, permitted external provider actually supplies it.
+Every highlighted match links to a real indexed record; no source URL or match is invented.
+
+\subsection{Benchmark and Corpus Budget}
+\label{subsec:sim-benchmark}
+
+Retrieval and passage alignment are evaluated against PAN-PC-11 \cite{potthast2011pan}, whose
+known source--plagiarism links provide ground truth for external and intrinsic detection;
+PAN data is kept strictly separate from AI-detection data. For a demonstrable local MVP the
+engine indexes on the order of $5{,}000$--$20{,}000$ licensed source documents, with a path to
+$50{,}000$--$100{,}000{+}$ documents where storage, indexing capacity and source permissions
+allow. These are engineering targets for corpus coverage, not a guarantee of global coverage.
+Consistent with the project's data governance, no new semantic model is trained from scratch:
+the engine begins with lexical retrieval, fingerprints and BGE embeddings, and a
+cross-encoder reranker is trained only if validation shows a ranking improvement, with hard
+negatives mined from top non-matching passages and splits made by source document to avoid
+leakage.

@@ -1,0 +1,35 @@
+\section{Expected Outcomes and Applications}
+\label{sec:outcomes}
+
+This section states the outcomes the design is intended to achieve and the settings in which
+ScriptSense is meant to be used. These are expectations and design goals, to be confirmed by
+the held-out evaluation of \cref{sec:evaluation}; they are not reported results.
+
+\subsection{Expected Outcomes}
+\label{subsec:exp-outcomes}
+
+The design is expected to yield: (i) a calibrated four-class origin detector that reports
+probabilities with an explicit abstention state and a false-positive-constrained operating
+point on human writing; (ii) an auxiliary binary signal that is more stable and better
+calibrated than the four-class head, useful when only a broad human-versus-AI indication is
+needed; (iii) separate, auditable similarity reports whose matched-text percentage is
+reproducible and whose matches link to real records; and (iv) an ablation (\cref{tab:res-ablation})
+that attributes specific capabilities to specific data---RAID paraphrase data to \clsPara{}
+recall, TXD-22 mixed data to \clsMixed{} recall, and the academic matched set to in-domain
+calibration---so that the corpus is understood by what each source contributes, not merely by
+its size. Because detection is probabilistic and bounded by distribution convergence
+\cite{sadasivan2023can}, the expected outcome is calibrated usefulness, especially a low
+false-positive rate on human writing and non-trivial recall on edited AI text, rather than
+certainty.
+
+\subsection{Potential Applications}
+\label{subsec:applications}
+
+ScriptSense is intended as human-in-the-loop decision support, not as an automated adjudicator.
+Appropriate applications include: formative feedback in writing centres, where the per-span,
+calibrated output helps a student and tutor discuss provenance; first-pass editorial or
+institutional screening, where the separate similarity and origin reports flag submissions for
+human review; and policy settings where an operating point is chosen explicitly for a tolerated
+false-positive rate and the abstention state routes uncertain cases to a person. In every case
+the output is a probabilistic signal accompanied by its limitations, and no disciplinary action
+is automated on the basis of a ScriptSense score.

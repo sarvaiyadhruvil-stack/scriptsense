@@ -1,0 +1,179 @@
+% =====================================================================
+%  ScriptSense: A Two-Engine Academic Integrity Platform for
+%  AI-Writing Origin Analysis and Source-Similarity Detection
+%
+%  Compile on Overleaf (or locally) with:  pdfLaTeX  ->  BibTeX  ->  pdfLaTeX  ->  pdfLaTeX
+%  Class: elsarticle (preprint, single column) -- robust and universally available.
+%  To switch to a two-column Elsevier look, change "preprint" to "5p" below
+%  (you may then need table* for the widest tables).
+% =====================================================================
+\documentclass[preprint,12pt]{elsarticle}
+
+% ---- Fonts (scalable Type1: required for microtype expansion, sharper PDF) ----
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+% ---- Math -----------------------------------------------------------
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{mathtools}
+\usepackage{bm}
+
+% ---- Tables & figures ----------------------------------------------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{longtable}                          % multi-page tables that break cleanly
+\usepackage{ragged2e}                           % \RaggedRight for wrapped table columns
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+% A left-aligned, auto-wrapping flavour of tabularx's X column.
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+
+% ---- Professional typography & consistent layout -------------------
+\usepackage{microtype}                        % better justification; far fewer overfull lines
+\usepackage{needspace}                         % keep a heading with the text that follows it
+
+% Consistent captions everywhere (bold "Figure N." / "Table N.", small font)
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=6pt}
+
+% One table appearance for the whole document (individual wide tables may still
+% tighten \tabcolsep locally, but row height and base spacing are uniform).
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{6pt}
+
+% Discourage widows and orphans so paragraphs flow cleanly across pages.
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+% ---- Lists ----------------------------------------------------------
+\usepackage[inline]{enumitem}
+
+% ---- Algorithms -----------------------------------------------------
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% ---- Diagrams -------------------------------------------------------
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% ---- Cross references (load hyperref late, cleveref last) ----------
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black}
+\usepackage{cleveref}
+
+% ---- Honesty / provenance macros -----------------------------------
+% \pending marks a value or claim that MUST come from a completed, verified
+% run before submission. It renders in red so it is impossible to miss and
+% impossible to mistake a template number for a measured one. Replace every
+% occurrence with a real figure from ml/.../runs/<run>/eval before submitting.
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[\,#1\,]}}}
+% \design marks a stated design intention that has not yet been empirically
+% demonstrated (used to keep "proposed" and "verified" strictly separate).
+\newcommand{\design}[1]{\textcolor{violet}{#1}}
+% Consistent class names.
+\newcommand{\clsHuman}{\textsc{Human\_Only}}
+\newcommand{\clsGen}{\textsc{AI\_Generated}}
+\newcommand{\clsPara}{\textsc{AI\_Paraphrased\_or\_Refined}}
+\newcommand{\clsMixed}{\textsc{Mixed\_or\_AI\_Assisted}}
+
+\journal{a preprint (student research project)}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{ScriptSense: A Two-Engine Academic Integrity Platform for\\
+AI-Writing Origin Analysis and Source-Similarity Detection}
+
+% =====================================================================
+%  AUTHORS -- EDIT THESE PLACEHOLDERS before submitting.
+%  Replace the names, ORCID, email and affiliation with the real team.
+% =====================================================================
+% Single shared affiliation: authors are listed without per-author superscript letters
+% (only the corresponding-author mark and the project-guide note appear).
+\author{Dhruvil Sarvaiya\corref{cor1}}
+\ead{dhruvilsarvaiya92@svkmmumbai.onmicrosoft.com}
+\author{Harsh Senghani}
+\author{Aryaman}
+\author{Prerana Shimpi}
+\author{Stevina Dias~\textit{(Project Guide)}}
+
+\cortext[cor1]{Corresponding author.}
+\affiliation{organization={Department of Information Technology, SVKM's Dwarkadas J. Sanghvi College of Engineering},
+             city={Mumbai},
+             country={India}}
+
+\begin{abstract}
+The rapid adoption of large language models (LLMs) in academic settings has made
+it difficult to establish the provenance of submitted text, because fluent prose
+is no longer evidence of human authorship and because AI output can be further
+paraphrased or ``humanised'' to evade na\"ive detectors. This paper presents
+\emph{ScriptSense}, a research platform that treats academic-integrity analysis as
+\emph{two independent problems} rather than a single opaque score. The first engine
+performs AI-writing \emph{origin} analysis using a multi-task transformer: a
+four-class head distinguishing human-authored text, AI-generated text,
+AI-paraphrased/refined text and mixed/AI-assisted text, together with an auxiliary
+binary head for the broad human-versus-AI signal. The model is fine-tuned from
+\texttt{microsoft/deberta-v3-base}, calibrated with temperature scaling on held-out
+validation data, and thresholded under an explicit false-positive-rate constraint on
+human writing; it returns calibrated probabilities with an explicit
+\textsc{Insufficient\_Evidence} state rather than forcing a confident label. The
+second engine performs source-similarity detection through document fingerprinting,
+lexical retrieval and semantic retrieval with passage alignment, reporting a
+reproducible matched-text percentage against a disclosed reference corpus rather than
+a verdict of misconduct. We describe a leakage-controlled data pipeline built from
+four public and institutional sources, a deterministic deduplication and
+grouped-splitting procedure, the training and calibration protocol, and a complete
+evaluation framework (per-class precision/recall/F\textsubscript{1}, AUROC/AUPRC,
+false-positive operating points, calibration error and slice analyses). We report measured
+held-out results for a $35\%$ development model (DeBERTa-v3-base): strong binary separability
+(AUROC $0.988$--$0.995$) and strong per-class recall for paraphrased and mixed AI text where the
+test set contains it (e.g.\ TXD-22 \clsPara{}/\clsMixed{} recall $0.91$/$0.89$), alongside a
+clearly reported weakness---an elevated human false-positive rate under domain shift on SemEval
+($14.4\%$ at the deployed threshold) driven by threshold transfer rather than ranking. Consistent
+with the project's integrity constraints, every reported number is read from an evaluation
+artifact; experiments not yet run (the RoBERTa baseline, source ablations and full-data model)
+are explicitly marked as pending and never stated as results. ScriptSense is positioned as a
+transparent, probabilistic decision-support tool and is explicitly \emph{not} a reproduction of,
+or a claimed equivalent to, any commercial detector.
+\end{abstract}
+
+\begin{keyword}
+AI-generated text detection \sep academic integrity \sep large language models \sep
+DeBERTa \sep multi-task learning \sep probability calibration \sep plagiarism
+detection \sep document fingerprinting \sep information retrieval
+\end{keyword}
+
+\end{frontmatter}
+
+% =====================================================================
+%  BODY -- sections are added here as each is completed, so the project
+%  compiles cleanly at every stage with no placeholder/"fill later"
+%  sections (per the brief). Uncomment each line as the file is written.
+% =====================================================================
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_literature}
+\input{sections/04_proposed_system}
+\input{sections/05_architecture}
+\input{sections/06_methodology_detector}
+\input{sections/07_methodology_similarity}
+\input{sections/08_implementation}
+\input{sections/09_evaluation}
+\input{sections/10_outcomes_applications}
+\input{sections/11_limitations}
+\input{sections/12_future_conclusion}
+
+% =====================================================================
+%  References
+% =====================================================================
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

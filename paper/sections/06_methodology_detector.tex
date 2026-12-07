@@ -1,0 +1,309 @@
+\section{Methodology: AI-Writing Origin Detector}
+\label{sec:detector}
+
+This section presents the design of the AI-writing engine: the multi-task formulation, the
+leakage-controlled data pipeline, the model and its losses, calibration and threshold
+selection, and document-level chunking and aggregation.
+
+\subsection{Problem Formulation}
+\label{subsec:det-formulation}
+
+Let a training example be a pair $(x_i, (y_i^{4}, y_i^{2}))$, where $x_i$ is a text chunk,
+$y_i^{4}\in\{0,1,2,3\}$ is its four-class origin label (\cref{tab:taxonomy}) and
+$y_i^{2}\in\{0,1\}$ is its binary label ($0=$ \clsHuman{}, $1=$ any AI origin/assistance).
+Either label may be \textsc{Unknown}, written $y=\varnothing$, when the source dataset does
+not support a valid mapping for that head. A shared encoder $g_\phi$ maps $x_i$ to a pooled
+representation $\bm{h}_i = g_\phi(x_i)\in\mathbb{R}^d$, and two linear heads produce logits
+\begin{equation}
+\bm{z}_i^{4} = W_4 \bm{h}_i + \bm{b}_4 \in \mathbb{R}^4, \qquad
+z_i^{2} = \bm{w}_2^{\top}\bm{h}_i + b_2 \in \mathbb{R}.
+\label{eq:heads}
+\end{equation}
+The four-class head carries provenance detail; the binary head provides the broad,
+easier-to-calibrate human-versus-AI signal. Training both jointly lets the shared encoder
+learn features useful to each (\cref{subsec:det-loss}).
+
+\subsection{Data Sources and Budget}
+\label{subsec:det-data}
+
+The corpus is assembled from four provenance-bearing sources, chosen so that together they
+cover the four classes; no single source teaches all of them (\cref{subsec:lit-data}). The
+\emph{target} budget is given in \cref{tab:budget}. Targets are an engineering plan, not a
+guarantee: the realised counts after deduplication, licensing and schema filtering are
+written to a manifest (\texttt{data/manifests/dataset\_report.json}) and are reported in
+\cref{subsec:det-realised}; the model card uses the realised counts, never the targets.
+
+\begin{table}[tbp]
+\centering
+\caption{Target training budget before deduplication. Realised counts (\cref{tab:realised})
+differ and take precedence.}
+\label{tab:budget}
+\small
+\begin{tabularx}{\columnwidth}{@{}X r l@{}}
+\toprule
+\textbf{Source} & \textbf{Target} & \textbf{Primary role} \\
+\midrule
+SemEval-2024 Task~8, Subtask~A (mono.) \cite{wang2024semeval,wang2024m4} & 119{,}757 & Human vs.\ AI foundation \\
+RAID (stratified sample) \cite{dugan2024raid} & 100{,}000 & Clean $+$ paraphrase $+$ adversarial AI \\
+TXD-22 (prompt-grouped split) \cite{iqbal2026txd22} & 52{,}800 & AI models, refined, mixed authorship \\
+Academic matched set (if consented) & 12{,}000 & Domain calibration; refined/mixed cases \\
+\midrule
+\textbf{Total (target)} & \textbf{284{,}557} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{SemEval-2024 Task~8 (Subtask~A, monolingual).}
+The official monolingual training examples supply human-versus-machine supervision; the
+official development examples are reserved for validation and early stopping and are never
+trained on. The human label maps to \clsHuman{} and clean machine-generated samples to
+\clsGen{} only where provenance supports it. This source alone does not teach the
+paraphrased/refined class, and is not claimed to.
+
+\paragraph{RAID.}
+A stratified sample of labelled AI-source records is drawn after verifying the released
+schema and attack semantics: clean generations (\texttt{attack=none}) stratified across model
+families and domains map to \clsGen{}; documented \emph{semantic} paraphrase attacks that
+preserve provenance and genuinely rewrite wording map to \clsPara{}; other adversarially
+modified AI records retain an AI-source label for robustness training. Character-only
+perturbations (homoglyph, whitespace, number) are \emph{not} labelled as paraphrase/humanised;
+they keep their origin label. A separate RAID holdout, drawn by model/domain/lineage, is
+reserved for an unseen-generator challenge and is excluded from weight updates and threshold
+selection.
+
+\paragraph{TXD-22.}
+Its 22 source classes are collapsed to the four ScriptSense classes by an explicit, tested
+mapping table that preserves the original label in metadata (\cref{subsec:det-mapping}).
+Because the same \texttt{Question}/prompt yields many answers, a prompt-grouped
+$80/10/10$ split is used so that all answers to a prompt fall in one split, controlling the
+leakage risk~C4.
+
+\paragraph{Academic matched set.}
+An optional, consent-based set of prompt-matched human, AI-generated and AI-refined responses
+for domain adaptation. It is included only if genuine human responses can be collected
+lawfully with documented no-AI provenance; otherwise it is omitted and the reduced count is
+documented, rather than fabricating ``human'' labels.
+
+\subsection{Label Mapping}
+\label{subsec:det-mapping}
+
+Each source label is mapped into the taxonomy by a deterministic, unit-tested function that
+returns a four-class label, a binary label, or \textsc{Unknown} per head. The mapping records
+the original label and the transformation trail in metadata, so a mapping decision can be
+audited and reversed. Where a source category cannot be validly assigned to a four-class value
+(for example, a machine class whose post-generation editing is unknown), the four-class label
+is \textsc{Unknown} while the binary label may still be AI; the example then contributes to
+the binary loss only. This realises the ``do not infer labels'' constraint (C1) in code.
+
+\subsection{Normalisation and Preprocessing}
+\label{subsec:det-normalise}
+
+Text is Unicode- and whitespace-normalised for the model, while a raw copy is retained for
+offset alignment so that normalisation does not destroy evidence needed for the similarity
+engine. A degenerate-repetition filter removes records whose unique-trigram ratio falls below
+$0.3$ (a signature of generation loops), because such records otherwise create spurious
+near-duplicate groups. Each normalised row carries at least: \texttt{text},
+\texttt{source\_dataset}, \texttt{source\_row\_id}, \texttt{prompt\_id} (if known),
+\texttt{generator}, \texttt{domain}, \texttt{attack\_or\_edit\_type}, \texttt{provenance},
+\texttt{class\_4way}, \texttt{label\_binary}, \texttt{split} and \texttt{license\_reference}.
+
+\subsection{Deduplication}
+\label{subsec:det-dedup}
+
+Duplicates are removed in two stages. Exact duplicates are collapsed by a content hash
+(SHA-1 of the normalised text). Near-duplicates are detected with MinHash/LSH
+\cite{broder1997resemblance}. For a document $d$ with shingle set $S(d)$ (word $k$-grams), the
+Jaccard resemblance of two documents is
+\begin{equation}
+J(a,b) = \frac{|S(a)\cap S(b)|}{|S(a)\cup S(b)|},
+\label{eq:jaccard}
+\end{equation}
+estimated by $K$ min-hash permutations whose agreement rate is an unbiased estimator of
+\cref{eq:jaccard}. Locality-sensitive hashing partitions each signature into $b$ bands of $r$
+rows ($K=b\,r$); two documents become candidates if any band matches, so the probability that
+a pair with resemblance $s$ is retrieved is
+\begin{equation}
+\Pr[\text{candidate}] = 1 - \bigl(1 - s^{r}\bigr)^{b},
+\label{eq:lsh}
+\end{equation}
+an S-curve with threshold near $(1/b)^{1/r}$. ScriptSense uses $K=128$, $b=16$ (so $r=8$) and
+flags pairs with estimated resemblance $\ge 0.8$. Flagged pairs are joined into near-duplicate
+groups (\cref{subsec:det-split}).
+
+\subsection{Leakage-Controlled Grouped Splitting}
+\label{subsec:det-split}
+
+A valid split must keep every variant of one text, every answer to one prompt, and every
+member of one generation lineage on the \emph{same} side of the train/eval boundary (C4).
+\Cref{alg:split} forms groups by union--find over exact duplicates, near-duplicate pairs, and
+shared keys (\texttt{prompt\_id}, \texttt{original\_document\_id}, lineage), then assigns whole
+groups to splits while respecting publisher-defined split pins (e.g.\ SemEval dev stays in
+validation, the RAID holdout stays in the challenge set). After assignment, a hard audit
+recomputes exact hashes and near-duplicate overlaps \emph{across} splits; any overlap aborts
+training.
+
+\begin{algorithm}[tbp]
+\caption{Leakage-controlled grouped splitting}
+\label{alg:split}
+\begin{algorithmic}[1]
+\Require rows with keys; near-dup pairs $P$; split pins; ratios $(r_{\text{tr}},r_{\text{va}},r_{\text{te}})$
+\State initialise union--find over all rows
+\For{each exact-duplicate set, each pair in $P$, each shared key group}
+  \State union the involved rows
+\EndFor
+\State form connected components (groups); honour split pins at group level
+\State assign unpinned groups to splits to approach target ratios, stratified by class/source
+\State \textbf{audit:} recompute exact hashes and near-dup overlaps across splits
+\If{any cross-split overlap} \State \textbf{abort} (do not train) \EndIf
+\State \Return split assignment $+$ manifest (counts, hashes, group sizes)
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Realised Dataset}
+\label{subsec:det-realised}
+
+\Cref{tab:realised} reports the realised counts produced by the pipeline and written to the
+manifest. These are produced artifacts of the deduplication and splitting run, not targets.
+The leakage audit reported zero cross-split overlapping keys for this build.
+
+\begin{table}[tbp]
+\centering
+\caption{Realised dataset counts from the deduplication/splitting manifest. Rows before
+deduplication: 356{,}900; after: 343{,}976. The leakage audit reported 0 cross-split overlaps.}
+\label{tab:realised}
+\small
+\begin{tabularx}{\columnwidth}{@{}X r r r@{}}
+\toprule
+\textbf{Source} & \textbf{Train} & \textbf{Val.} & \textbf{Test} \\
+\midrule
+SemEval-2024 Task~8 (mono.) & 119{,}310 & 4{,}960 & 29{,}175 \\
+RAID & 104{,}766 & 4{,}090 & 15{,}723 \\
+TXD-22 & 52{,}438 & 6{,}955 & 6{,}559 \\
+\midrule
+\textbf{Total} & \textbf{276{,}514} & \textbf{16{,}005} & \textbf{51{,}457} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Model and Losses}
+\label{subsec:det-loss}
+
+The encoder $g_\phi$ is \texttt{deberta-v3-base} \cite{he2023debertav3}; \texttt{roberta-base}
+\cite{liu2019roberta} is trained identically as a baseline. With the logits of
+\cref{eq:heads}, write $\bm{p}_i^{4}=\mathrm{softmax}(\bm{z}_i^{4})$ and
+$p_i^{2}=\sigma(z_i^{2})$. Let $m_i^{4}=\mathbb{1}[y_i^{4}\neq\varnothing]$ and
+$m_i^{2}=\mathbb{1}[y_i^{2}\neq\varnothing]$ be the per-head validity masks, so that
+\textsc{Unknown} labels contribute no gradient to their head. The multi-task objective is
+\begin{equation}
+\mathcal{L} = \lambda_4\,\mathcal{L}_{4} + \lambda_2\,\mathcal{L}_{2},
+\label{eq:multitask}
+\end{equation}
+with a weighted cross-entropy for the four-class head,
+\begin{equation}
+\mathcal{L}_{4} = \frac{\sum_i m_i^{4}\, \omega_{y_i^{4}}\,\mathrm{CE}\!\bigl(\bm{p}_i^{4}, y_i^{4}\bigr)}
+                       {\sum_i m_i^{4}},
+\label{eq:loss4}
+\end{equation}
+and a binary cross-entropy for the auxiliary head,
+\begin{equation}
+\mathcal{L}_{2} = \frac{\sum_i m_i^{2}\,\mathrm{BCE}\!\bigl(p_i^{2}, y_i^{2}\bigr)}{\sum_i m_i^{2}}.
+\label{eq:loss2}
+\end{equation}
+Here $\lambda_4=1$ in multi-task mode and $\lambda_2$ is the binary-loss weight (default
+$0.5$). The class weights $\omega_c$ use inverse-square-root frequency,
+\begin{equation}
+\omega_c \propto \Bigl(\tfrac{N}{n_c}\Bigr)^{\!\gamma}, \quad \gamma = 0.5,
+\label{eq:classweight}
+\end{equation}
+normalised to mean one over the classes present, where $n_c$ is the count of class $c$ among
+validly labelled four-class rows. This counters the imbalance introduced by collapsing 22
+TXD-22 labels into four classes, without duplicating minority rows across splits (which would
+reintroduce leakage).
+
+\subsection{Training Configuration}
+\label{subsec:det-config}
+
+\Cref{tab:trainconfig} lists the starting configuration, taken from the project configuration
+file. These are validated starting points, not guarantees of optimal performance; learning
+rate, sequence length and precision are compared on validation only, and at least three seeds
+are used for final comparisons. Probability calibration is fitted on validation data only
+(\cref{subsec:calibration-method}), and user-facing thresholds are selected against a declared
+false-positive constraint (\cref{subsec:thresholds}).
+
+\begin{table}[tbp]
+\centering
+\caption{Initial training configuration (to be validated, not a guarantee).}
+\label{tab:trainconfig}
+\small
+\begin{tabularx}{\columnwidth}{@{}X l@{}}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Primary encoder / baseline & \texttt{deberta-v3-base} / \texttt{roberta-base} \\
+Max sequence length & 384 (first runs); 512 compared in final tuning \\
+Learning rate & $2\!\times\!10^{-5}$ (compare $1,3\!\times\!10^{-5}$ on val.) \\
+Epochs & 2--4 with early stopping \\
+Optimiser & AdamW, weight decay $0.01$, warmup ratio $0.06$ \\
+Effective batch & 16 (device batch $\times$ grad.\ accumulation) \\
+Class weighting & inverse-$\sqrt{}$ frequency, $\gamma=0.5$ \\
+Precision & \texttt{bf16} where supported, else \texttt{fp16}; \texttt{fp32} master weights \\
+Calibration & temperature scaling on validation only \\
+Seeds & $\ge 3$ for final comparisons \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Probability Calibration}
+\label{subsec:calibration-method}
+
+After training, a separate temperature $T_4$ (for the four-class head) and $T_2$ (for the
+binary head) is fitted on the validation set by minimising negative log-likelihood, as in
+\cref{eq:temperature}; the calibrated distributions are
+$\hat{\bm{p}}^{4}=\mathrm{softmax}(\bm{z}^{4}/T_4)$ and $\hat{p}^{2}=\sigma(z^{2}/T_2)$.
+Temperature scaling is monotone, so it does not change the predicted class, only its
+confidence. Calibration is evaluated with expected calibration error and the Brier score
+(\cref{sec:evaluation}), and the fitted temperatures are stored in the calibration record
+with the model version.
+
+\subsection{Threshold Selection}
+\label{subsec:thresholds}
+
+A user-facing decision requires an operating point. ScriptSense selects the AI-signal
+threshold $\tau$ on held-out \emph{human} writing to satisfy a declared false-positive rate,
+\begin{equation}
+\mathrm{FPR}(\tau) = \Pr\nolimits_{x\sim \text{human}}\!\bigl[\hat{p}^{2}(x) \ge \tau\bigr] \le \alpha,
+\label{eq:fpr}
+\end{equation}
+reporting metrics at multiple operating points (for example $\alpha\in\{0.01,0.05\}$) where the
+sample size supports a reliable estimate. The deployed point defaults to the stricter
+$\alpha=0.01$ when the expected number of false positives at $0.05$ would be large. The
+threshold is never set to a commercial tool's display value, and is selected on validation/held-out
+human data, never on the final test set.
+
+\subsection{Document-Level Chunking}
+\label{subsec:chunking}
+
+A document is parsed into eligible prose with preserved offsets (\cref{subsec:arch-detector}),
+then split into overlapping token windows of length $L$ (default $384$) with overlap $o$
+(default $64$). Each window $w$ records its character span $[s_w,e_w)$, token count, and the
+number of \emph{new} characters it contributes, $\nu_w$ (the non-overlapping portion), which is
+used as its aggregation weight so that overlapping regions are not double-counted.
+
+\subsection{Document-Level Aggregation}
+\label{subsec:aggregation}
+
+Let the eligible windows be $\{w\}$ with calibrated four-class probabilities
+$\hat{\bm{p}}^{4}_w$, calibrated AI signals $\hat{p}^{2}_w$ and weights $\nu_w$. The document
+class distribution is the weight-normalised mean,
+\begin{equation}
+\bar{\bm{p}}^{4} = \frac{\sum_w \nu_w\,\hat{\bm{p}}^{4}_w}{\sum_w \nu_w}, \qquad
+\bar{p}^{2} = \frac{\sum_w \nu_w\,\hat{p}^{2}_w}{\sum_w \nu_w}.
+\label{eq:docagg}
+\end{equation}
+A window is highlighted only if $\hat{p}^{2}_w \ge \tau$. The document abstains
+(\textsc{Insufficient\_Evidence}) when the eligible word count is below a minimum, or
+(\textsc{Uncertain}) when $\bar{p}^{2}$ does not clear the operating point; otherwise the
+document class is $\arg\max_c \bar{p}^{4}_c$. The report states $\sum_w\nu_w$ relative to the
+eligible text (the analysed fraction), the model version, the operating point and the standing
+limitations, so the score is never presented as a probability of misconduct
+(\cref{subsec:semantics}).

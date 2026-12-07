@@ -1,0 +1,13 @@
+{
+  "source": "semeval_a",
+  "rows": 159029,
+  "dropped_empty_text": 0,
+  "rows_by_split": {
+    "train": 119757,
+    "validation": 5000,
+    "test": 34272
+  },
+  "output": "semeval_a.parquet",
+  "sha256": "54ebffb83a2398f4f500dcc6829ff18f7348df221186d1834ccf08e87a314618",
+  "preprocessing_version": "1.0.0"
+}

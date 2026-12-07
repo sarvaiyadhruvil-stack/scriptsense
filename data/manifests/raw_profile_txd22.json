@@ -1,0 +1,147 @@
+{
+  "decode_line_stats": {
+    "utf8": 43583,
+    "cp1252": 26714,
+    "latin1_fallback": 0
+  },
+  "raw_rows": 66000,
+  "path": "txd22\\TXD-22 A Large-Scale Benchmark Dataset.csv",
+  "unique_prompts": 3094,
+  "answers_per_prompt": {
+    "count": 3094.0,
+    "mean": 21.33,
+    "std": 3.07,
+    "min": 1.0,
+    "25%": 22.0,
+    "50%": 22.0,
+    "75%": 22.0,
+    "max": 44.0
+  },
+  "rows": 66000,
+  "columns": [
+    "row_id",
+    "raw_text",
+    "text",
+    "original_document_id",
+    "prompt_id",
+    "generator",
+    "domain",
+    "attack_or_edit_type",
+    "split",
+    "split_fixed",
+    "group_keys",
+    "source_dataset",
+    "source_row_id",
+    "provenance",
+    "source_label",
+    "class_4way",
+    "label_binary",
+    "license_reference",
+    "words",
+    "class_name"
+  ],
+  "empty_text_rows": 0,
+  "rows_by_split": {
+    "unassigned": 66000
+  },
+  "source_label_counts": {
+    "ChatGPT": 3000,
+    "Grok": 3000,
+    "Copilot": 3000,
+    "Gemini": 3000,
+    "DeepSeek": 3000,
+    "DeepAI": 3000,
+    "Qwen": 3000,
+    "Claude": 3000,
+    "Llama": 3000,
+    "Gemma": 3000,
+    "Z.ai": 3000,
+    "Perplexity": 3000,
+    "Mistral AI": 3000,
+    "Poe": 3000,
+    "Nova": 3000,
+    "BLACKBOXAI": 3000,
+    "Pi": 3000,
+    "Human written": 3000,
+    "AI-generated\u00a0and Human-written": 3000,
+    "AI-generated and AI-refined": 3000,
+    "Human-written and AI-refined": 3000,
+    "AI-generated and AI-refined and Human-written": 3000
+  },
+  "class_4way_counts": {
+    "AI_GENERATED": 51000,
+    "MIXED_OR_AI_ASSISTED": 9000,
+    "HUMAN_ONLY": 3000,
+    "AI_PARAPHRASED_OR_REFINED": 3000
+  },
+  "binary_counts": {
+    "AI_INVOLVED": 63000,
+    "HUMAN_ONLY": 3000
+  },
+  "class_by_split": {
+    "AI_GENERATED": {
+      "unassigned": 51000
+    },
+    "AI_PARAPHRASED_OR_REFINED": {
+      "unassigned": 3000
+    },
+    "HUMAN_ONLY": {
+      "unassigned": 3000
+    },
+    "MIXED_OR_AI_ASSISTED": {
+      "unassigned": 9000
+    }
+  },
+  "generator_counts": {
+    "chatgpt": 3000,
+    "grok": 3000,
+    "copilot": 3000,
+    "gemini": 3000,
+    "deepseek": 3000,
+    "deepai": 3000,
+    "qwen": 3000,
+    "claude": 3000,
+    "llama": 3000,
+    "gemma": 3000,
+    "z.ai": 3000,
+    "perplexity": 3000,
+    "mistral ai": 3000,
+    "poe": 3000,
+    "nova": 3000,
+    "blackboxai": 3000,
+    "pi": 3000,
+    "human": 3000,
+    "mixed:ai-generated and human-written": 3000,
+    "mixed:ai-generated and ai-refined": 3000,
+    "mixed:human-written and ai-refined": 3000,
+    "mixed:ai-generated and ai-refined and human-written": 3000
+  },
+  "domain_counts": {
+    "unknown": 66000
+  },
+  "attack_or_edit_counts": {
+    "none": 54000,
+    "ai-generated and human-written": 3000,
+    "ai-generated and ai-refined": 3000,
+    "human-written and ai-refined": 3000,
+    "ai-generated and ai-refined and human-written": 3000
+  },
+  "word_length_overall": {
+    "mean": 251.8,
+    "p0": 1.0,
+    "p5": 92.0,
+    "p25": 198.0,
+    "p50": 252.0,
+    "p75": 309.0,
+    "p95": 386.0,
+    "p100": 1246.0
+  },
+  "median_words_by_class": {
+    "AI_GENERATED": 235.0,
+    "AI_PARAPHRASED_OR_REFINED": 326.0,
+    "HUMAN_ONLY": 296.0,
+    "MIXED_OR_AI_ASSISTED": 276.0
+  },
+  "exact_duplicate_texts_within_source": 42,
+  "license": "CC BY 4.0 - Iqbal & Kashem, TXD-22, Mendeley Data v1, doi:10.17632/prcjcggtjf.1"
+}

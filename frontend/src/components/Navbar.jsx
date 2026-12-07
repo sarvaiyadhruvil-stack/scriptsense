@@ -1,54 +1,43 @@
 import React from "react";
 import { useAuth } from "../hooks/useAuth";
-import { User, LogOut, Settings } from "lucide-react";
-import { Link } from "react-router-dom";
+import { LogOut } from "lucide-react";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
 
+  const initials = (user?.name || "?")
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
-    <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between shadow-xl">
-      <div className="flex items-center gap-3">
-        <h1 className="text-lg md:text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">
-          ScriptSense
-        </h1>
-        <span className="hidden md:inline px-2 py-0.5 bg-slate-800 text-[10px] text-slate-400 border border-slate-700/50 rounded-md font-mono">
-          v1.0 Production
-        </span>
+    <header className="bg-white border-b border-slate-200 px-6 h-16 flex items-center justify-between">
+      <div className="min-w-0">
+        <p className="text-sm text-slate-500">
+          Welcome back,{" "}
+          <span className="font-semibold text-slate-900">{user?.name || "there"}</span>
+        </p>
       </div>
-      
-      <div className="flex items-center gap-4">
-        {/* User Card */}
-        <div className="flex items-center gap-3 bg-slate-950/40 border border-slate-800 px-3 py-1.5 rounded-xl">
-          <div className="p-1.5 bg-slate-800 rounded-lg text-indigo-400">
-            <User size={16} />
+
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full border border-slate-200 bg-slate-50">
+          <div className="w-7 h-7 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">
+            {initials}
           </div>
-          <div className="hidden sm:block text-left">
-            <div className="text-xs font-semibold text-slate-200 leading-tight">
-              {user?.name}
-            </div>
-            <span className="text-[9px] text-indigo-400 font-bold uppercase tracking-widest leading-none">
-              {user?.role}
-            </span>
-          </div>
+          <span className="hidden sm:inline text-[11px] font-medium text-slate-500 capitalize">
+            {user?.role}
+          </span>
         </div>
 
-        {/* Settings button */}
-        <Link
-          to="/dashboard/settings"
-          className="p-2 bg-slate-950/30 hover:bg-slate-850 border border-slate-800 hover:border-slate-700/60 rounded-xl text-slate-400 hover:text-slate-200 transition-all cursor-pointer"
-          title="Account Settings"
-        >
-          <Settings size={18} />
-        </Link>
-        
-        {/* Logout button */}
         <button
           onClick={logout}
-          className="flex items-center gap-2 bg-red-650 hover:bg-red-550 border border-red-500/20 px-3 py-2 rounded-xl text-xs font-semibold text-slate-100 transition-all cursor-pointer"
+          className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+          title="Sign out"
         >
-          <LogOut size={14} />
-          <span className="hidden sm:inline">Logout</span>
+          <LogOut size={16} />
+          <span className="hidden sm:inline">Sign out</span>
         </button>
       </div>
     </header>

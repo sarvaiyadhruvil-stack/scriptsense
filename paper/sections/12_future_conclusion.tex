@@ -1,0 +1,44 @@
+\section{Future Scope}
+\label{sec:future}
+
+Several directions follow from the design. First, the held-out evaluation of
+\cref{sec:evaluation} will be completed, including the \texttt{roberta-base} baseline and at
+least three seeds, so that the choice of DeBERTa-v3 is justified empirically and headline
+metrics carry confidence intervals. Second, the detector will be retrained on the full training
+corpus (beyond the subset used for fast iteration) and the effect measured, rather than assumed.
+Third, the consent-based academic matched set will be collected where lawful, to improve
+in-domain calibration and the refined/mixed classes. Fourth, robustness will be strengthened and
+measured against paraphrase and adversarial attacks, drawing on adversarial-training ideas
+\cite{hu2023radar} and the RAID attack suite \cite{dugan2024raid}. Fifth, optional
+perplexity/statistical features and a similarity-engine cross-encoder reranker will be added only
+where a controlled ablation shows a held-out improvement. Sixth, multilingual coverage and a
+larger licensed similarity corpus will be pursued where data, licences and capacity allow. Each
+of these is an experiment with a measured outcome, not a promised result.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented ScriptSense, a two-engine academic-integrity platform that separates
+AI-writing \emph{origin} analysis from source-\emph{similarity} detection and never collapses
+them into a single opaque score. The AI-writing engine predicts a provenance-grounded four-class
+taxonomy---human, AI-generated, AI-paraphrased/refined and mixed/AI-assisted---with a multi-task
+DeBERTa-v3 model, an auxiliary binary head, validation-only temperature-scaling calibration,
+false-positive-constrained thresholds, and an explicit abstention state, so that it reports
+calibrated uncertainty rather than a verdict. Its data pipeline is leakage-controlled by design:
+exact and MinHash/LSH deduplication, lineage- and prompt-grouped splitting, and a hard leakage
+audit that aborts training on any cross-split overlap, over four documented sources whose
+realised counts are written to a manifest. The separate similarity engine combines document
+fingerprinting, BM25 lexical retrieval and BGE semantic retrieval with passage alignment, and
+reports a reproducible matched-text percentage against a disclosed corpus, with every match
+linked to a real record.
+
+Consistent with the project's integrity constraints, the paper presented the proposed design,
+a complete evaluation framework and the expected outcomes, and did not report any accuracy,
+calibration or robustness figure as measured: result tables are templates in which every
+pending quantity is explicitly marked for replacement from an untouched held-out run.
+ScriptSense is positioned as a transparent, probabilistic, human-in-the-loop decision-support
+tool, and is explicitly not a reproduction of, nor a claimed equivalent to, any commercial
+detector. Its contribution is a reproducible, honesty-constrained recipe---provenance-grounded
+four-class labelling, leakage-controlled splitting, multi-task calibration and
+false-positive-aware thresholding, paired with an auditable similarity engine---for building a
+detector whose outputs can be defended rather than merely displayed.

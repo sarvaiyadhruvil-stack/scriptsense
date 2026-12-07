@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-from app.api import auth, uploads, reports, teacher, admin, writing_profile
+from app.api import auth, uploads, reports, teacher, admin, writing_profile, analysis_v2
 from app.core.database import connect_to_mongo, close_mongo_connection
 import asyncio
 
@@ -9,6 +9,13 @@ import asyncio
 async def lifespan(app: FastAPI):
     # Connect to MongoDB
     await connect_to_mongo()
+    try:
+        from app.core.database import get_database
+        purged = await analysis_v2.purge_expired(await get_database())
+        if purged:
+            print(f"Retention: purged {purged} expired v2 documents")
+    except Exception as e:
+        print(f"Retention purge failed: {e}")
     
     # Warm up transformer models in a non-blocking background task
     # to avoid locking startup checks in containerized deployments
@@ -82,6 +89,7 @@ app.include_router(reports.router, prefix="/api/reports", tags=["Reports"])
 app.include_router(teacher.router, prefix="/api/teacher", tags=["Teacher"])
 app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(writing_profile.router, prefix="/api/profile", tags=["Writing Profile"])
+app.include_router(analysis_v2.router, prefix="/api/v2", tags=["Analysis v2"])
 
 @app.get("/api/health")
 def health_check():

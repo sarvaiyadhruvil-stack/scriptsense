@@ -1,0 +1,290 @@
+{
+  "source": "raid",
+  "raw_rows_scanned": 5615820,
+  "rows": 131871,
+  "output": "raid.parquet",
+  "sha256": "9d67df4fba7fd43825e0a9c52fba16ca5cd44940b9008f9b62960b387fec3652",
+  "preprocessing_version": "1.0.0",
+  "config": {
+    "challenge_lineage_fraction": 0.1,
+    "validation_lineage_fraction": 0.05,
+    "holdout_generators": [
+      "cohere",
+      "cohere-chat"
+    ],
+    "train_quota": {
+      "ai_clean": 50000,
+      "ai_paraphrase": 25000,
+      "ai_other": 25000,
+      "human_clean": 25000
+    },
+    "validation_quota": {
+      "ai_clean": 1500,
+      "ai_paraphrase": 1000,
+      "ai_other": 1000,
+      "human_clean": 1500
+    },
+    "challenge_quota": {
+      "ai_clean": 7000,
+      "ai_paraphrase": 4000,
+      "ai_other": 4000,
+      "human_clean": 5000
+    }
+  },
+  "seed": 20261025,
+  "skipped_empty_text": 0,
+  "skipped_empty_after_normalization_during_selection": {
+    "train/ai_clean": 14,
+    "validation/ai_clean": 3,
+    "challenge/ai_clean": 2,
+    "train/ai_other": 14,
+    "challenge/ai_other": 1,
+    "validation/ai_other": 2
+  },
+  "target_vs_actual": {
+    "train/ai_clean": {
+      "target": 50000,
+      "eligible": 341340,
+      "selected": 50000
+    },
+    "train/ai_paraphrase": {
+      "target": 25000,
+      "eligible": 341340,
+      "selected": 25000
+    },
+    "train/ai_other": {
+      "target": 25000,
+      "eligible": 3413400,
+      "selected": 25000
+    },
+    "train/human_clean": {
+      "target": 25000,
+      "eligible": 11378,
+      "selected": 11378
+    },
+    "validation/ai_clean": {
+      "target": 1500,
+      "eligible": 19740,
+      "selected": 1500
+    },
+    "validation/ai_paraphrase": {
+      "target": 1000,
+      "eligible": 19740,
+      "selected": 1000
+    },
+    "validation/ai_other": {
+      "target": 1000,
+      "eligible": 197400,
+      "selected": 1000
+    },
+    "validation/human_clean": {
+      "target": 1500,
+      "eligible": 658,
+      "selected": 658
+    },
+    "challenge/ai_clean": {
+      "target": 7000,
+      "eligible": 45390,
+      "selected": 7000
+    },
+    "challenge/ai_paraphrase": {
+      "target": 4000,
+      "eligible": 45390,
+      "selected": 4000
+    },
+    "challenge/ai_other": {
+      "target": 4000,
+      "eligible": 453900,
+      "selected": 4000
+    },
+    "challenge/human_clean": {
+      "target": 5000,
+      "eligible": 1335,
+      "selected": 1335
+    }
+  },
+  "class_4way_by_split": {
+    "-1": {
+      "challenge": 400,
+      "train": 2496,
+      "validation": 96
+    },
+    "0": {
+      "challenge": 1335,
+      "train": 11378,
+      "validation": 658
+    },
+    "1": {
+      "challenge": 10600,
+      "train": 72504,
+      "validation": 2404
+    },
+    "2": {
+      "challenge": 4000,
+      "train": 25000,
+      "validation": 1000
+    }
+  },
+  "generator_by_split": {
+    "challenge": {
+      "chatgpt": 1408,
+      "cohere": 1408,
+      "cohere-chat": 1408,
+      "gpt2": 1408,
+      "gpt3": 1408,
+      "gpt4": 1400,
+      "human": 1335,
+      "llama-chat": 1312,
+      "mistral": 1312,
+      "mistral-chat": 1312,
+      "mpt": 1312,
+      "mpt-chat": 1312
+    },
+    "train": {
+      "chatgpt": 11144,
+      "cohere": 0,
+      "cohere-chat": 0,
+      "gpt2": 11144,
+      "gpt3": 11136,
+      "gpt4": 11136,
+      "human": 11378,
+      "llama-chat": 11128,
+      "mistral": 11088,
+      "mistral-chat": 11128,
+      "mpt": 11048,
+      "mpt-chat": 11048
+    },
+    "validation": {
+      "chatgpt": 440,
+      "cohere": 0,
+      "cohere-chat": 0,
+      "gpt2": 440,
+      "gpt3": 440,
+      "gpt4": 400,
+      "human": 658,
+      "llama-chat": 360,
+      "mistral": 360,
+      "mistral-chat": 360,
+      "mpt": 344,
+      "mpt-chat": 356
+    }
+  },
+  "attack_by_split": {
+    "challenge": {
+      "alternative_spelling": 400,
+      "article_deletion": 400,
+      "homoglyph": 400,
+      "insert_paragraphs": 400,
+      "none": 8335,
+      "number": 400,
+      "paraphrase": 4000,
+      "perplexity_misspelling": 400,
+      "synonym": 400,
+      "upper_lower": 400,
+      "whitespace": 400,
+      "zero_width_space": 400
+    },
+    "train": {
+      "alternative_spelling": 2504,
+      "article_deletion": 2504,
+      "homoglyph": 2504,
+      "insert_paragraphs": 2504,
+      "none": 61378,
+      "number": 2504,
+      "paraphrase": 25000,
+      "perplexity_misspelling": 2496,
+      "synonym": 2496,
+      "upper_lower": 2496,
+      "whitespace": 2496,
+      "zero_width_space": 2496
+    },
+    "validation": {
+      "alternative_spelling": 104,
+      "article_deletion": 104,
+      "homoglyph": 104,
+      "insert_paragraphs": 104,
+      "none": 2158,
+      "number": 104,
+      "paraphrase": 1000,
+      "perplexity_misspelling": 96,
+      "synonym": 96,
+      "upper_lower": 96,
+      "whitespace": 96,
+      "zero_width_space": 96
+    }
+  },
+  "domain_by_split": {
+    "challenge": {
+      "abstracts": 2057,
+      "books": 2058,
+      "news": 2047,
+      "poetry": 2054,
+      "recipes": 2036,
+      "reddit": 2059,
+      "reviews": 1974,
+      "wiki": 2050
+    },
+    "train": {
+      "abstracts": 13989,
+      "books": 14007,
+      "news": 14023,
+      "poetry": 14004,
+      "recipes": 14014,
+      "reddit": 14002,
+      "reviews": 13307,
+      "wiki": 14032
+    },
+    "validation": {
+      "abstracts": 533,
+      "books": 529,
+      "news": 523,
+      "poetry": 526,
+      "recipes": 534,
+      "reddit": 530,
+      "reviews": 474,
+      "wiki": 509
+    }
+  },
+  "strata_fully_used": {
+    "train/ai_clean": {},
+    "train/ai_paraphrase": {},
+    "train/ai_other": {},
+    "train/human_clean": {
+      "abstracts": 1489,
+      "books": 1507,
+      "news": 1523,
+      "poetry": 1504,
+      "recipes": 1514,
+      "reddit": 1502,
+      "reviews": 807,
+      "wiki": 1532
+    },
+    "validation/ai_clean": {},
+    "validation/ai_paraphrase": {},
+    "validation/ai_other": {},
+    "validation/human_clean": {
+      "abstracts": 95,
+      "books": 91,
+      "news": 85,
+      "poetry": 88,
+      "recipes": 97,
+      "reddit": 93,
+      "reviews": 37,
+      "wiki": 72
+    },
+    "challenge/ai_clean": {},
+    "challenge/ai_paraphrase": {},
+    "challenge/ai_other": {},
+    "challenge/human_clean": {
+      "abstracts": 182,
+      "books": 183,
+      "news": 172,
+      "poetry": 179,
+      "recipes": 161,
+      "reddit": 184,
+      "reviews": 99,
+      "wiki": 175
+    }
+  },
+  "lineages_in_both_pools": 0
+}

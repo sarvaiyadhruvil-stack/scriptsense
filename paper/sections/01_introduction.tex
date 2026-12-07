@@ -1,0 +1,189 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Large language models (LLMs) such as the GPT family \cite{radford2019gpt2,brown2020gpt3}
+can now produce fluent, topically coherent prose on demand. In an educational setting
+this creates a problem that did not previously exist at scale: the fluency and surface
+correctness of a passage no longer provide evidence about \emph{who}, or \emph{what},
+produced it. A grammatically clean, well-organised answer may be written by a student,
+generated wholesale by an LLM, generated and then paraphrased by a second ``humanising''
+model, or assembled from a mixture of human and machine spans. Each of these cases has a
+different meaning for academic integrity, yet they can be visually indistinguishable.
+
+This paper describes \emph{ScriptSense}, a research platform that analyses the likely
+\emph{origin} of submitted writing and, separately, the \emph{overlap} of that writing
+with existing sources. A central design commitment, which runs through every part of the
+system, is that these are two different questions and must not be collapsed into a single
+``plagiarism/AI'' number. AI-writing analysis estimates text-origin patterns; similarity
+analysis measures matching text against a corpus. Conflating them would produce a score
+that is easy to display but impossible to defend, because a high value could mean copied
+text, machine-generated text, or neither. ScriptSense therefore produces two separate,
+independently interpretable reports.
+
+\subsection{Motivation and Objective}
+\label{subsec:motivation}
+
+The motivation for ScriptSense is threefold. First, detection is intrinsically
+\emph{probabilistic}: there is no feature that is present in all machine text and absent
+from all human text, and recent work shows that confident detectors can be driven to
+near-random performance by paraphrasing \cite{krishna2023paraphrasing,sadasivan2023can}.
+A responsible tool must therefore report calibrated uncertainty rather than a verdict.
+Second, the hardest and most consequential cases are not raw machine text but
+\emph{edited} text---AI output that has been paraphrased or refined, or human text that
+has been revised by an AI---which sits closest to the human-written distribution and is
+the most likely to be both missed and falsely flagged. Third, a usable academic tool must
+distinguish \emph{origin analysis} from \emph{source matching}, because the remedy, the
+evidence, and the burden of proof differ between the two.
+
+The objective of ScriptSense is consequently not to pronounce guilt, but to build a
+\emph{measurable, well-calibrated} decision-support system: one whose outputs are
+calibrated probabilities with stated operating points, whose limitations are reported
+rather than hidden, and whose similarity claims are always traceable to a real record in
+a disclosed corpus. The system is explicitly \emph{not} designed to reproduce the scores
+of any commercial detector, and makes no claim of equivalence to one; commercial systems
+use proprietary models, training data and thresholds, and their own documentation notes
+that such detectors can make mistakes \cite{turnitin2024ai}.
+
+\subsection{Problem Statement and Major Challenges}
+\label{subsec:problem}
+
+The primary problem addressed by ScriptSense is the estimation of text origin across a
+four-way taxonomy---human-authored, AI-generated, AI-paraphrased/refined, and
+mixed/AI-assisted---together with the retrieval of genuine matching sources, under
+conditions where confident misclassification is both likely and costly. Several
+challenges follow directly.
+
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[\textnormal{\emph{C1. The provenance of a label is not observable from the text.}}]
+A passage that ``sounds like AI'' is not thereby AI-written. A valid label requires a
+known generation or transformation trail, or a dataset annotation that explicitly
+supports it. Labels must therefore come from provenance, never from fluency, and the
+system must be able to decline to label when provenance-grounded evidence is absent.
+
+\item[\textnormal{\emph{C2. Edited and mixed text is close to the human distribution.}}]
+The \clsPara{} and \clsMixed{} classes are, by construction, harder to separate from
+human writing than raw machine output is. Paraphrasing is a documented and effective
+evasion of detectors \cite{krishna2023paraphrasing}, so a detector that performs well
+only on clean machine text does not solve the problem that matters in practice.
+
+\item[\textnormal{\emph{C3. False positives on human writing are especially harmful.}}]
+Flagging a genuine human author is more damaging than missing a machine passage, because
+it can trigger an unwarranted accusation. Non-native English writing, formulaic or
+scientific prose, heavily edited text, quotations and reference sections are all known to
+be difficult for detectors and must be stress-tested explicitly
+\cite{verma2024ghostbuster}.
+
+\item[\textnormal{\emph{C4. Data leakage inflates apparent performance.}}]
+Benchmarks for this task mix many generators, domains and prompts, and the same prompt or
+source passage can appear in several forms. If variants of one text, or all answers to
+one prompt, are split across training and test, measured accuracy becomes meaningless.
+Leakage control is therefore a correctness requirement, not an optional refinement.
+
+\item[\textnormal{\emph{C5. Similarity is not a verdict.}}]
+A matched-text percentage measures overlap under documented rules; it is not proof that
+plagiarism occurred, because it may reflect quotations, bibliographies, common phrases or
+boilerplate. Every reported match must link to a real indexed record, and the corpus
+scope must be disclosed, or the number is not interpretable.
+\end{description}
+
+The research question is accordingly not whether a model can label fluent text with high
+confidence, but whether a calibrated model can report \emph{useful, honest} origin
+estimates---particularly for edited AI text and particularly without falsely accusing
+human authors---while a separate retrieval engine supplies auditable source evidence.
+
+\subsection{Research Significance}
+\label{subsec:significance}
+
+The significance of the work is both practical and methodological. Practically, educators
+increasingly need tools that are transparent about uncertainty, that separate origin from
+overlap, and that fail safely by abstaining rather than guessing. Methodologically,
+ScriptSense contributes a reproducible end-to-end recipe---provenance-grounded labelling,
+leakage-controlled splitting, multi-task calibration, and false-positive-constrained
+thresholding---for a four-class origin taxonomy that keeps the hard ``edited AI'' classes
+visible instead of merging them into a single binary label. The platform is designed so
+that every displayed number is backed by a produced artifact (a manifest, a metrics file,
+a calibration record) or is explicitly labelled as a target.
+
+\subsection{Research Objectives}
+\label{subsec:objectives}
+
+The objectives of ScriptSense are framed as engineering and experimental goals, not as
+predetermined outcomes.
+
+\begin{enumerate}[label=\textbf{O\arabic*.},leftmargin=2.4em]
+\item To define a consistent four-class origin taxonomy
+(\clsHuman{}, \clsGen{}, \clsPara{}, \clsMixed{}) with a multi-task model that also exposes
+an auxiliary binary human-versus-AI head, and to keep this taxonomy identical across data
+code, training, inference, the API and the user interface.
+
+\item To assemble a leakage-controlled training corpus from provenance-bearing public and
+institutional sources, with deterministic preprocessing, exact and near-duplicate
+deduplication, and splits grouped by document, prompt, author and generation lineage.
+
+\item To fine-tune a transformer encoder (primary: \texttt{microsoft/deberta-v3-base};
+baseline: \texttt{roberta-base}) for the four-class and auxiliary binary tasks, and to
+calibrate its probabilities on held-out validation data only.
+
+\item To select user-facing thresholds under an explicit false-positive-rate constraint
+on human writing, and to expose an \textsc{Insufficient\_Evidence}/\textsc{Uncertain}
+state for short, out-of-domain or low-confidence input.
+
+\item To build a separate source-similarity engine---fingerprinting, lexical and semantic
+retrieval, and passage alignment---that reports a reproducible matched-text percentage
+against a disclosed corpus, with every match linked to a real record.
+
+\item To define and implement a complete evaluation protocol (per-class and binary
+metrics, false-positive operating points, calibration error, slice analyses, out-of-domain
+and leakage audits, and ablations) and to report results only from untouched held-out data.
+\end{enumerate}
+
+In keeping with these objectives and with the integrity constraints of the project, this
+paper presents the proposed design and the evaluation framework, and reports \emph{measured}
+held-out results for a first $35\%$-data development model (\cref{subsec:eval-results}), read
+directly from the evaluation artifacts. Experiments not yet run---the baseline, the source
+ablations and the full-data model---are shown in template tables and explicitly marked (for
+example, \pending{to be filled from the held-out run}); they are never stated as measured results.
+
+\subsection{Scope of the Research}
+\label{subsec:scope}
+
+ScriptSense, as described here, targets English prose in the domains represented by its
+training and evaluation data. The AI-writing engine analyses eligible prose and reports
+calibrated origin estimates with uncertainty; it does not attribute authorship to a named
+individual and does not decide misconduct. The similarity engine operates against a
+disclosed, finite reference corpus and an optional permitted external provider; it does
+not claim internet-wide coverage. Out of scope are: multilingual detection beyond any
+multilingual data explicitly added and validated; attribution of text to a specific LLM
+version; and any automated disciplinary action. These boundaries are stated so that the
+system's guarantees are not overstated.
+
+\subsection{Contributions}
+\label{subsec:contributions}
+
+This paper makes the following contributions.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item A \emph{two-engine} academic-integrity architecture that keeps AI-writing origin
+analysis and source-similarity detection strictly separate, each with its own report
+schema and result semantics (\cref{sec:proposed,sec:architecture}).
+\item A \emph{provenance-grounded four-class taxonomy} with a multi-task
+(four-class $+$ auxiliary binary) DeBERTa-v3 model, an explicit abstention state, and
+validation-only temperature-scaling calibration with false-positive-constrained
+thresholds (\cref{sec:detector}).
+\item A \emph{leakage-controlled data pipeline}---exact and MinHash/LSH near-duplicate
+deduplication, lineage- and prompt-grouped splitting, and a hard leakage audit---over four
+documented sources, with reproducible manifests (\cref{sec:detector}).
+\item A \emph{source-similarity engine} combining document fingerprinting, lexical
+(BM25) retrieval and semantic (BGE) retrieval with passage alignment, reporting an
+auditable matched-text percentage against a disclosed corpus (\cref{sec:similarity}).
+\item A \emph{complete, honesty-constrained evaluation protocol} with template result
+tables, in which no number is presented as measured until the corresponding held-out
+experiment has been run and verified (\cref{sec:evaluation}).
+\end{enumerate}
+
+The remainder of the paper is organised as follows. \Cref{sec:background} reviews the
+necessary background. \Cref{sec:literature} surveys detection and similarity methods,
+compares them, and states the research gap. \Cref{sec:proposed,sec:architecture} present
+the proposed system and its architecture. \Cref{sec:detector,sec:similarity} give the
+methodology of the two engines, \cref{sec:implementation} the implementation, and
+\cref{sec:evaluation} the evaluation framework. \Cref{sec:outcomes,sec:limitations,sec:future}
+discuss expected outcomes, limitations and future work, and \cref{sec:conclusion} concludes.

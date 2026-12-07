@@ -1,0 +1,1 @@
+This is a short note. The detector should abstain here because there are not enough words of eligible prose to make a confident, calibrated decision.

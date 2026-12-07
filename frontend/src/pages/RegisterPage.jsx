@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { User, Mail, KeyRound, AlertCircle, BrainCircuit } from "lucide-react";
+import { User, Mail, KeyRound, AlertCircle, ShieldCheck } from "lucide-react";
 import { Button } from "../components/common/Button";
 
 export default function RegisterPage() {
@@ -20,146 +20,99 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await register(name, email, password, role);
-      // Success -> Redirect to Login page with success state
-      alert("Registration successful! Please login with your credentials.");
+      alert("Account created. Please sign in with your credentials.");
       navigate("/login");
     } catch (err) {
-      setError(err.response?.data?.detail || "Registration failed. Verify if email already exists.");
+      setError(err.response?.data?.detail || "Registration failed. This email may already be registered.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const inputClass =
+    "block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 placeholder-slate-400";
+
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 selection:bg-indigo-500 selection:text-white">
-      <div className="w-full max-w-md">
-        
-        {/* Brand Header */}
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8 text-center">
-          <div className="p-3 bg-gradient-to-tr from-indigo-600 to-cyan-500 rounded-2xl text-white shadow-xl shadow-indigo-600/10 mb-4">
-            <BrainCircuit size={32} />
+          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-sm mb-4">
+            <ShieldCheck size={28} />
           </div>
-          <h2 className="text-2xl font-black text-slate-100 tracking-tight">
-            Create an Account
-          </h2>
-          <p className="text-xs text-slate-500 mt-1 uppercase font-bold tracking-widest">
-            Join ScriptSense platform
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Create your account</h1>
+          <p className="text-sm text-slate-500 mt-1">Academic Integrity Platform</p>
         </div>
 
-        {/* Register Card */}
-        <div className="bg-slate-900/40 border border-slate-900/80 rounded-2xl p-8 shadow-2xl backdrop-blur-md">
+        <div className="bg-white border border-slate-200 rounded-2xl p-7 shadow-sm">
           {error && (
-            <div className="flex gap-2 p-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-xs mb-6">
-              <AlertCircle size={16} className="flex-shrink-0" />
+            <div className="flex gap-2 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs mb-5">
+              <AlertCircle size={16} className="flex-shrink-0 mt-px" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                Full Name
-              </label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Full name</label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 pointer-events-none">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
                   <User size={16} />
                 </div>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="block w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent placeholder-slate-700"
-                  placeholder="John Doe"
-                />
+                <input type="text" required value={name} onChange={(e) => setName(e.target.value)}
+                  className={inputClass} placeholder="Your name" />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                Email Address
-              </label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Email address</label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 pointer-events-none">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
                   <Mail size={16} />
                 </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent placeholder-slate-700"
-                  placeholder="john.doe@university.edu"
-                />
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                  className={inputClass} placeholder="name@university.edu" />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                Password
-              </label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 pointer-events-none">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
                   <KeyRound size={16} />
                 </div>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent placeholder-slate-700"
-                  placeholder="••••••••"
-                />
+                <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
+                  className={inputClass} placeholder="Choose a password" />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-                Account Role
-              </label>
-              <div className="grid grid-cols-3 gap-3">
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">Role</label>
+              <div className="grid grid-cols-3 gap-2">
                 {["student", "teacher", "admin"].map((r) => (
-                  <label
-                    key={r}
-                    className={`flex items-center justify-center py-2 border rounded-xl cursor-pointer text-xs font-semibold uppercase tracking-wider transition-all select-none ${
+                  <label key={r}
+                    className={`flex items-center justify-center py-2 border rounded-xl cursor-pointer text-xs font-semibold capitalize transition-colors select-none ${
                       role === r
-                        ? "bg-indigo-600 border-indigo-500 text-slate-100 font-bold"
-                        : "bg-slate-950 border-slate-850 text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="role"
-                      value={r}
-                      checked={role === r}
-                      onChange={() => setRole(r)}
-                      className="sr-only"
-                    />
+                        ? "bg-indigo-600 border-indigo-600 text-white"
+                        : "bg-white border-slate-300 text-slate-500 hover:border-slate-400"
+                    }`}>
+                    <input type="radio" name="role" value={r} checked={role === r}
+                      onChange={() => setRole(r)} className="sr-only" />
                     {r}
                   </label>
                 ))}
               </div>
             </div>
 
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-2.5 mt-4"
-            >
-              {isLoading ? "Creating Account..." : "Create Account"}
+            <Button type="submit" disabled={isLoading} className="w-full py-2.5 mt-1">
+              {isLoading ? "Creating account…" : "Create account"}
             </Button>
           </form>
         </div>
 
-        <div className="text-center mt-6">
-          <p className="text-xs text-slate-500">
-            Already have an account?{" "}
-            <Link to="/login" className="text-indigo-400 hover:underline">
-              Sign In
-            </Link>
-          </p>
-        </div>
+        <p className="text-center mt-5 text-sm text-slate-500">
+          Already have an account?{" "}
+          <Link to="/login" className="text-indigo-600 font-medium hover:underline">Sign in</Link>
+        </p>
       </div>
     </div>
   );

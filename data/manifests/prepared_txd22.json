@@ -1,0 +1,13 @@
+{
+  "source": "txd22",
+  "rows": 66000,
+  "output": "txd22.parquet",
+  "sha256": "172f5e81ed4e7e12b1dfb94105ced334608c02ff31097bbdcf61471c7fcacd25",
+  "preprocessing_version": "1.0.0",
+  "decode_line_stats": {
+    "utf8": 43583,
+    "cp1252": 26714,
+    "latin1_fallback": 0
+  },
+  "raw_rows": 66000
+}

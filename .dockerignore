@@ -1,0 +1,22 @@
+# Keep the Docker build context small and the image clean.
+.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+frontend/dist
+backend/uploads
+backend/reports
+backend/trained_models
+backend/mock_db.json
+backend/*.db
+backend/.env
+data
+paper
+docs
+demo-samples
+*.ipynb
+IPD_ScriptSense_Complete
+**/*.parquet
+**/*.csv
+**/*.safetensors
+**/*.pt

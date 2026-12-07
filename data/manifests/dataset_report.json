@@ -1,0 +1,539 @@
+{
+  "created_at": "2026-10-29T17:03:40.331954+00:00",
+  "seed": 20261025,
+  "preprocessing_version": "1.0.0",
+  "inputs": {
+    "semeval_a": {
+      "file": "semeval_a.parquet",
+      "sha256": "54ebffb83a2398f4f500dcc6829ff18f7348df221186d1834ccf08e87a314618",
+      "rows": 159029
+    },
+    "raid": {
+      "file": "raid.parquet",
+      "sha256": "9d67df4fba7fd43825e0a9c52fba16ca5cd44940b9008f9b62960b387fec3652",
+      "rows": 131871
+    },
+    "txd22": {
+      "file": "txd22.parquet",
+      "sha256": "172f5e81ed4e7e12b1dfb94105ced334608c02ff31097bbdcf61471c7fcacd25",
+      "rows": 66000
+    }
+  },
+  "sources_missing": [
+    "academic"
+  ],
+  "rows_before": 356900,
+  "rows_before_by_source_split": {
+    "raid/challenge": 16335,
+    "raid/train": 111378,
+    "raid/validation": 4158,
+    "semeval_a/test": 34272,
+    "semeval_a/train": 119757,
+    "semeval_a/validation": 5000,
+    "txd22/unassigned": 66000
+  },
+  "degenerate_repetition_by_source_class": {
+    "raid/-1": 160,
+    "raid/0": 8,
+    "raid/1": 4486,
+    "raid/2": 804,
+    "semeval_a/0": 1,
+    "semeval_a/1": 282
+  },
+  "near_duplicate_pairs": {
+    "within_source/same_labels": 2421,
+    "within_source/diff_labels": 16,
+    "cross_source/same_labels": 2
+  },
+  "largest_components": [
+    {
+      "size": 67,
+      "splits_pinned": [
+        "train",
+        "validation"
+      ]
+    },
+    {
+      "size": 65,
+      "splits_pinned": []
+    },
+    {
+      "size": 64,
+      "splits_pinned": []
+    },
+    {
+      "size": 64,
+      "splits_pinned": []
+    },
+    {
+      "size": 64,
+      "splits_pinned": []
+    }
+  ],
+  "pinned_rows_moved_to_eval_split": 343,
+  "conflicting_components": 2,
+  "components": 169521,
+  "leakage": {
+    "num_leaking_keys": 0,
+    "by_key_type": {},
+    "examples": {},
+    "dedup_hash_spanning_splits": 0,
+    "model_hash_spanning_splits": 0
+  },
+  "dropped": {
+    "degenerate_repetition": 5741,
+    "exact_dup_conflicting_labels": 14,
+    "exact_dup_same_labels": 7130,
+    "cross_source_near_dup_conflicting_labels": 0,
+    "cross_source_near_dup_same_labels": 2,
+    "component_conflicting_eval_pins": 37
+  },
+  "rows_after": 343976,
+  "distribution_after": {
+    "rows_by_split": {
+      "train": 276514,
+      "test": 35734,
+      "validation": 16005,
+      "challenge": 15723
+    },
+    "rows_by_source_split": {
+      "raid/challenge": 15723,
+      "raid/train": 104766,
+      "raid/validation": 4090,
+      "semeval_a/test": 29175,
+      "semeval_a/train": 119310,
+      "semeval_a/validation": 4960,
+      "txd22/test": 6559,
+      "txd22/train": 52438,
+      "txd22/validation": 6955
+    },
+    "class_4way_by_split": {
+      "challenge": {
+        "AI_GENERATED": 10031,
+        "AI_PARAPHRASED_OR_REFINED": 3967,
+        "HUMAN_ONLY": 1341,
+        "MIXED_OR_AI_ASSISTED": 0,
+        "UNKNOWN": 384
+      },
+      "test": {
+        "AI_GENERATED": 23061,
+        "AI_PARAPHRASED_OR_REFINED": 297,
+        "HUMAN_ONLY": 11491,
+        "MIXED_OR_AI_ASSISTED": 885,
+        "UNKNOWN": 0
+      },
+      "train": {
+        "AI_GENERATED": 163618,
+        "AI_PARAPHRASED_OR_REFINED": 26592,
+        "HUMAN_ONLY": 76807,
+        "MIXED_OR_AI_ASSISTED": 7146,
+        "UNKNOWN": 2351
+      },
+      "validation": {
+        "AI_GENERATED": 10196,
+        "AI_PARAPHRASED_OR_REFINED": 1330,
+        "HUMAN_ONLY": 3440,
+        "MIXED_OR_AI_ASSISTED": 944,
+        "UNKNOWN": 95
+      }
+    },
+    "binary_by_split": {
+      "challenge": {
+        "0": 1341,
+        "1": 14382
+      },
+      "test": {
+        "0": 11491,
+        "1": 24243
+      },
+      "train": {
+        "0": 76807,
+        "1": 199707
+      },
+      "validation": {
+        "0": 3440,
+        "1": 12565
+      }
+    },
+    "class_4way_by_source_split": {
+      "raid/challenge": {
+        "AI_GENERATED": 10031,
+        "AI_PARAPHRASED_OR_REFINED": 3967,
+        "HUMAN_ONLY": 1341,
+        "UNKNOWN": 384
+      },
+      "raid/train": {
+        "AI_GENERATED": 66952,
+        "AI_PARAPHRASED_OR_REFINED": 24207,
+        "HUMAN_ONLY": 11256,
+        "UNKNOWN": 2351
+      },
+      "raid/validation": {
+        "AI_GENERATED": 2319,
+        "AI_PARAPHRASED_OR_REFINED": 1012,
+        "HUMAN_ONLY": 664,
+        "UNKNOWN": 95
+      },
+      "semeval_a/test": {
+        "AI_GENERATED": 17979,
+        "HUMAN_ONLY": 11196
+      },
+      "semeval_a/train": {
+        "HUMAN_ONLY": 63165,
+        "AI_GENERATED": 56145
+      },
+      "semeval_a/validation": {
+        "AI_GENERATED": 2500,
+        "HUMAN_ONLY": 2460
+      },
+      "txd22/test": {
+        "AI_GENERATED": 5082,
+        "MIXED_OR_AI_ASSISTED": 885,
+        "AI_PARAPHRASED_OR_REFINED": 297,
+        "HUMAN_ONLY": 295
+      },
+      "txd22/train": {
+        "AI_GENERATED": 40521,
+        "MIXED_OR_AI_ASSISTED": 7146,
+        "HUMAN_ONLY": 2386,
+        "AI_PARAPHRASED_OR_REFINED": 2385
+      },
+      "txd22/validation": {
+        "AI_GENERATED": 5377,
+        "MIXED_OR_AI_ASSISTED": 944,
+        "AI_PARAPHRASED_OR_REFINED": 318,
+        "HUMAN_ONLY": 316
+      }
+    },
+    "domain_by_split": {
+      "challenge": {
+        "abstracts": 1978,
+        "arxiv": 0,
+        "books": 1983,
+        "news": 2019,
+        "peerread": 0,
+        "poetry": 1985,
+        "recipes": 1971,
+        "reddit": 1958,
+        "reviews": 1839,
+        "unknown": 0,
+        "wiki": 1990,
+        "wikihow": 0,
+        "wikipedia": 0
+      },
+      "test": {
+        "abstracts": 0,
+        "arxiv": 0,
+        "books": 0,
+        "news": 0,
+        "peerread": 0,
+        "poetry": 0,
+        "recipes": 0,
+        "reddit": 0,
+        "reviews": 0,
+        "unknown": 35734,
+        "wiki": 0,
+        "wikihow": 0,
+        "wikipedia": 0
+      },
+      "train": {
+        "abstracts": 13177,
+        "arxiv": 27470,
+        "books": 13518,
+        "news": 13175,
+        "peerread": 11538,
+        "poetry": 12590,
+        "recipes": 13533,
+        "reddit": 40384,
+        "reviews": 12332,
+        "unknown": 52438,
+        "wiki": 13527,
+        "wikihow": 27422,
+        "wikipedia": 25410
+      },
+      "validation": {
+        "abstracts": 531,
+        "arxiv": 1000,
+        "books": 508,
+        "news": 542,
+        "peerread": 953,
+        "poetry": 556,
+        "recipes": 520,
+        "reddit": 1505,
+        "reviews": 442,
+        "unknown": 6955,
+        "wiki": 491,
+        "wikihow": 1002,
+        "wikipedia": 1000
+      }
+    },
+    "generator_by_split": {
+      "challenge": {
+        "blackboxai": 0,
+        "bloomz": 0,
+        "chatGPT": 0,
+        "chatgpt": 1402,
+        "claude": 0,
+        "cohere": 1376,
+        "cohere-chat": 1370,
+        "copilot": 0,
+        "davinci": 0,
+        "deepai": 0,
+        "deepseek": 0,
+        "dolly": 0,
+        "gemini": 0,
+        "gemma": 0,
+        "gpt2": 1120,
+        "gpt3": 1388,
+        "gpt4": 1392,
+        "grok": 0,
+        "human": 1341,
+        "llama": 0,
+        "llama-chat": 1315,
+        "mistral": 1219,
+        "mistral ai": 0,
+        "mistral-chat": 1317,
+        "mixed:ai-generated and ai-refined": 0,
+        "mixed:ai-generated and ai-refined and human-written": 0,
+        "mixed:ai-generated and human-written": 0,
+        "mixed:human-written and ai-refined": 0,
+        "mpt": 1173,
+        "mpt-chat": 1310,
+        "nova": 0,
+        "perplexity": 0,
+        "pi": 0,
+        "poe": 0,
+        "qwen": 0,
+        "unknown": 0,
+        "z.ai": 0
+      },
+      "test": {
+        "blackboxai": 303,
+        "bloomz": 0,
+        "chatGPT": 0,
+        "chatgpt": 297,
+        "claude": 302,
+        "cohere": 0,
+        "cohere-chat": 0,
+        "copilot": 295,
+        "davinci": 0,
+        "deepai": 302,
+        "deepseek": 296,
+        "dolly": 0,
+        "gemini": 299,
+        "gemma": 297,
+        "gpt2": 0,
+        "gpt3": 0,
+        "gpt4": 0,
+        "grok": 299,
+        "human": 295,
+        "llama": 302,
+        "llama-chat": 0,
+        "mistral": 0,
+        "mistral ai": 297,
+        "mistral-chat": 0,
+        "mixed:ai-generated and ai-refined": 297,
+        "mixed:ai-generated and ai-refined and human-written": 295,
+        "mixed:ai-generated and human-written": 294,
+        "mixed:human-written and ai-refined": 296,
+        "mpt": 0,
+        "mpt-chat": 0,
+        "nova": 301,
+        "perplexity": 297,
+        "pi": 298,
+        "poe": 297,
+        "qwen": 302,
+        "unknown": 29175,
+        "z.ai": 298
+      },
+      "train": {
+        "blackboxai": 2380,
+        "bloomz": 0,
+        "chatGPT": 14339,
+        "chatgpt": 13281,
+        "claude": 2383,
+        "cohere": 13626,
+        "cohere-chat": 0,
+        "copilot": 2389,
+        "davinci": 14343,
+        "deepai": 2381,
+        "deepseek": 2386,
+        "dolly": 13837,
+        "gemini": 2380,
+        "gemma": 2385,
+        "gpt2": 8649,
+        "gpt3": 10770,
+        "gpt4": 10859,
+        "grok": 2381,
+        "human": 76807,
+        "llama": 2381,
+        "llama-chat": 10971,
+        "mistral": 9902,
+        "mistral ai": 2386,
+        "mistral-chat": 10945,
+        "mixed:ai-generated and ai-refined": 2385,
+        "mixed:ai-generated and ai-refined and human-written": 2379,
+        "mixed:ai-generated and human-written": 2383,
+        "mixed:human-written and ai-refined": 2384,
+        "mpt": 9625,
+        "mpt-chat": 10893,
+        "nova": 2381,
+        "perplexity": 2385,
+        "pi": 2383,
+        "poe": 2386,
+        "qwen": 2383,
+        "unknown": 0,
+        "z.ai": 2386
+      },
+      "validation": {
+        "blackboxai": 316,
+        "bloomz": 2500,
+        "chatGPT": 0,
+        "chatgpt": 760,
+        "claude": 315,
+        "cohere": 0,
+        "cohere-chat": 0,
+        "copilot": 316,
+        "davinci": 0,
+        "deepai": 316,
+        "deepseek": 315,
+        "dolly": 0,
+        "gemini": 313,
+        "gemma": 318,
+        "gpt2": 369,
+        "gpt3": 443,
+        "gpt4": 410,
+        "grok": 320,
+        "human": 3440,
+        "llama": 317,
+        "llama-chat": 373,
+        "mistral": 340,
+        "mistral ai": 317,
+        "mistral-chat": 369,
+        "mixed:ai-generated and ai-refined": 318,
+        "mixed:ai-generated and ai-refined and human-written": 314,
+        "mixed:ai-generated and human-written": 315,
+        "mixed:human-written and ai-refined": 315,
+        "mpt": 314,
+        "mpt-chat": 362,
+        "nova": 318,
+        "perplexity": 318,
+        "pi": 319,
+        "poe": 314,
+        "qwen": 315,
+        "unknown": 0,
+        "z.ai": 316
+      }
+    },
+    "attack_by_split": {
+      "challenge": {
+        "ai-generated and ai-refined": 0,
+        "ai-generated and ai-refined and human-written": 0,
+        "ai-generated and human-written": 0,
+        "alternative_spelling": 367,
+        "article_deletion": 386,
+        "homoglyph": 387,
+        "human-written and ai-refined": 0,
+        "insert_paragraphs": 384,
+        "none": 8024,
+        "number": 361,
+        "paraphrase": 3967,
+        "perplexity_misspelling": 382,
+        "synonym": 384,
+        "upper_lower": 386,
+        "whitespace": 340,
+        "zero_width_space": 355
+      },
+      "test": {
+        "ai-generated and ai-refined": 297,
+        "ai-generated and ai-refined and human-written": 295,
+        "ai-generated and human-written": 294,
+        "alternative_spelling": 0,
+        "article_deletion": 0,
+        "homoglyph": 0,
+        "human-written and ai-refined": 296,
+        "insert_paragraphs": 0,
+        "none": 34552,
+        "number": 0,
+        "paraphrase": 0,
+        "perplexity_misspelling": 0,
+        "synonym": 0,
+        "upper_lower": 0,
+        "whitespace": 0,
+        "zero_width_space": 0
+      },
+      "train": {
+        "ai-generated and ai-refined": 2385,
+        "ai-generated and ai-refined and human-written": 2379,
+        "ai-generated and human-written": 2383,
+        "alternative_spelling": 2278,
+        "article_deletion": 2341,
+        "homoglyph": 2344,
+        "human-written and ai-refined": 2384,
+        "insert_paragraphs": 2348,
+        "none": 219960,
+        "number": 2245,
+        "paraphrase": 24207,
+        "perplexity_misspelling": 2283,
+        "synonym": 2351,
+        "upper_lower": 2350,
+        "whitespace": 2135,
+        "zero_width_space": 2141
+      },
+      "validation": {
+        "ai-generated and ai-refined": 318,
+        "ai-generated and ai-refined and human-written": 314,
+        "ai-generated and human-written": 315,
+        "alternative_spelling": 97,
+        "article_deletion": 101,
+        "homoglyph": 103,
+        "human-written and ai-refined": 315,
+        "insert_paragraphs": 101,
+        "none": 12774,
+        "number": 99,
+        "paraphrase": 1012,
+        "perplexity_misspelling": 90,
+        "synonym": 95,
+        "upper_lower": 94,
+        "whitespace": 89,
+        "zero_width_space": 88
+      }
+    },
+    "median_words_by_class_split": {
+      "AI_GENERATED/challenge": 219.0,
+      "AI_GENERATED/test": 359.0,
+      "AI_GENERATED/train": 246.0,
+      "AI_GENERATED/validation": 208.0,
+      "AI_PARAPHRASED_OR_REFINED/challenge": 188.0,
+      "AI_PARAPHRASED_OR_REFINED/test": 324.0,
+      "AI_PARAPHRASED_OR_REFINED/train": 211.0,
+      "AI_PARAPHRASED_OR_REFINED/validation": 244.0,
+      "HUMAN_ONLY/challenge": 227.0,
+      "HUMAN_ONLY/test": 376.0,
+      "HUMAN_ONLY/train": 278.0,
+      "HUMAN_ONLY/validation": 267.0,
+      "MIXED_OR_AI_ASSISTED/test": 279.0,
+      "MIXED_OR_AI_ASSISTED/train": 275.0,
+      "MIXED_OR_AI_ASSISTED/validation": 279.5,
+      "UNKNOWN/challenge": 212.5,
+      "UNKNOWN/train": 235.0,
+      "UNKNOWN/validation": 240.0
+    }
+  },
+  "train_rows_after_dedup": 276514,
+  "train_rows_target_before_dedup": 284557,
+  "notes": [
+    "Counts are actual post-filter counts; the 284,557 figure is the planning target only.",
+    "academic source is absent unless processed/academic.parquet exists (requires consented human data).",
+    "RAID human_clean training rows are an addition to the CLAUDE.md budget (domain-shortcut mitigation); see ml/configs/data.yaml."
+  ],
+  "output": {
+    "file": "dataset.parquet",
+    "sha256": "0ddfb6639598fc9565dea3ac780842a157f4dcbf98436336825823d167c941a1"
+  },
+  "split_manifest": {
+    "file": "splits.csv.gz",
+    "sha256": "f61fe085255bf5cc80a611aeede0426e081f6d1c467569cafdb5327835707ff4"
+  },
+  "elapsed_seconds": 252.1
+}
